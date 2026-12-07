@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="az" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="google" content="notranslate">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Şah Domino — Bakı Klassik</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #06140e;
+            --bg-table: #0b291d;
+            --bg-card: #0e3324;
+            --gold: #e5b84b;
+            --gold-light: #ffe082;
+            --gold-dark: #9e761c;
+            --text-main: #f4f7f5;
+            --text-muted: #93b0a3;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at center, #0e3525 0%, #040d09 100%);
+            color: var(--text-main);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        #snowCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1; opacity: 0.5;
+        }
+        .app-container {
+            position: relative; z-index: 2;
+            max-width: 480px; margin: 0 auto; min-height: 100dvh;
+            display: flex; flex-direction: column; padding: 12px 14px;
+        }
+        .gold-text {
+            font-family: 'Cinzel', serif;
+            background: linear-gradient(135deg, #ffe082 0%, #e5b84b 50%, #b8860b 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .btn {
+            border: none; border-radius: 14px; padding: 12px 16px;
+            font-weight: 700; font-size: 14px; cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-gold {
+            background: linear-gradient(135deg, #f3ca65 0%, #c99422 100%);
+            color: #140e02; box-shadow: 0 6px 20px rgba(229, 184, 75, 0.3);
+        }
+        .btn-dark {
+            background: rgba(255, 255, 255, 0.08); color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* 1. GİRİŞ EKRANI */
+        #authScreen {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px 10px;
+        }
+        .logo-badge {
+            width: 82px; height: 82px; border-radius: 24px;
+            background: linear-gradient(145deg, #154c35, #092418);
+            border: 2px solid var(--gold);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 40px; margin-bottom: 16px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 25px rgba(229, 184, 75, 0.2);
+        }
+        .auth-card {
+            width: 100%; background: rgba(14, 51, 36, 0.85);
+            backdrop-filter: blur(12px); border: 1px solid rgba(229, 184, 75, 0.25);
+            border-radius: 24px; padding: 22px 18px; margin-top: 20px;
+        }
+        .btn-google { background: #ffffff; color: #1f2937; width: 100%; margin-bottom: 10px; }
+        .btn-apple { background: #000000; color: #ffffff; width: 100%; border: 1px solid #333; }
+
+        /* 2. LOBBİ EKRANI */
+        #lobbyScreen {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            padding-bottom: 65px;
+        }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(14, 51, 36, 0.9); border: 1px solid rgba(229, 184, 75, 0.25);
+            border-radius: 18px; padding: 10px 12px; margin-bottom: 12px;
+        }
+        .user-info { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .avatar {
+            width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+            border: 2px solid var(--gold); background: #144732;
+        }
+        .balance-pill {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(229, 184, 75, 0.35);
+            padding: 6px 10px; border-radius: 999px; font-weight: 800; color: var(--gold-light);
+            cursor: pointer; font-size: 13px;
+        }
+        .ad-free-badge {
+            background: linear-gradient(135deg, #f3ca65, #b8860b); color: #140e02;
+            font-size: 11px; font-weight: 800; padding: 5px 8px; border-radius: 10px;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+        }
+
+        .section-card {
+            background: rgba(14, 51, 36, 0.85); border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px; padding: 14px; margin-bottom: 12px;
+        }
+        .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold); font-weight: 800; margin-bottom: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .choice-btn {
+            background: rgba(0, 0, 0, 0.28); border: 1.5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px; padding: 10px 6px; text-align: center; cursor: pointer;
+            transition: all 0.2s; color: var(--text-main); font-size: 13px;
+        }
+        .choice-btn.active {
+            border-color: var(--gold); background: rgba(229, 184, 75, 0.14);
+            box-shadow: 0 0 15px rgba(229, 184, 75, 0.15);
+        }
+        .choice-btn .sub { font-size: 10px; color: var(--text-muted); margin-top: 3px; display: block; }
+
+        /* Masa yığılır animasiyası */
+        #matchmakingOverlay {
+            position: fixed; inset: 0; background: rgba(4, 13, 9, 0.94);
+            backdrop-filter: blur(10px); z-index: 50;
+            display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
+        }
+        .spinner-ring {
+            width: 70px; height: 70px; border-radius: 50%;
+            border: 4px solid rgba(229, 184, 75, 0.15); border-top-color: var(--gold);
+            animation: spin 1s linear infinite; margin-bottom: 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .pulse-dot {
+            display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+            background: var(--success); margin-right: 6px; animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
+
+        /* 3. OYUN MASASI & REAL DOMİNO DAŞLARI */
+        #gameScreen {
+            display: none;
+            flex-direction: column;
+            height: calc(100dvh - 24px);
+            max-height: calc(100dvh - 24px);
+            overflow: hidden;
+            padding-bottom: 46px;
+        }
+        .scoreboard {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(229, 184, 75, 0.25);
+            border-radius: 14px; padding: 8px 12px; margin-bottom: 6px; font-size: 12px;
+            flex-shrink: 0;
+        }
+        #opponentsBar {
+            display: flex; justify-content: space-around; align-items: center;
+            background: rgba(0,0,0,0.28); border-radius: 12px;
+            padding: 6px 8px; margin-bottom: 8px; font-size: 12px;
+            flex-shrink: 0;
+        }
+        .board-area {
+            flex: 1;
+            min-height: 140px;
+            background: radial-gradient(circle, #113d2b 0%, #082016 100%);
+            border: 2px solid rgba(229, 184, 75, 0.3); border-radius: 18px;
+            padding: 12px; display: flex; flex-wrap: wrap; align-items: center;
+            align-content: center; justify-content: center;
+            gap: 5px; overflow-y: auto; position: relative;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.6);
+        }
+        .game-controls {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 8px; gap: 8px; flex-shrink: 0;
+        }
+        .player-hand {
+            display: flex; gap: 6px; padding: 10px 2px 6px 2px;
+            justify-content: center; flex-wrap: wrap;
+            min-height: 84px; flex-shrink: 0; z-index: 10;
+        }
+
+        /* Klassik Domino Daşı (Şaquli - Əldə və Qoşa daşlarda) */
+        .domino-tile {
+            width: 38px; height: 72px;
+            background: linear-gradient(180deg, #ffffff 0%, #eceae4 100%);
+            border-radius: 7px; border: 1.5px solid #cbd5e1;
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+            padding: 3px; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+            transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+            position: relative; flex-shrink: 0;
+        }
+        .domino-tile:active { transform: scale(0.93); }
+        .domino-tile.playable-hint {
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(229, 184, 75, 0.55);
+            transform: translateY(-3px);
+        }
+        .domino-tile .tile-half {
+            width: 100%; height: 50%;
+            display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+            padding: 2px; place-items: center;
+        }
+        .domino-tile .tile-half:first-child {
+            border-bottom: 1.5px solid #94a3b8;
+        }
+
+        /* Üfüqi (Yatay) Domino Daşı - Masadakı zəncir üçün */
+        .domino-tile.horizontal {
+            width: 72px; height: 38px;
+            flex-direction: row;
+            cursor: default;
+        }
+        .domino-tile.horizontal .tile-half {
+            width: 50%; height: 100%;
+        }
+        .domino-tile.horizontal .tile-half:first-child {
+            border-bottom: none;
+            border-right: 1.5px solid #94a3b8;
+        }
+
+        /* Xallar (Nöqtələr) */
+        .pip {
+            width: 5.5px; height: 5.5px; border-radius: 50%;
+            background: #111827;
+        }
+        .pip.pip-red { background: #dc2626; }
+
+        /* «Gecə» Daş Dəsti */
+        .domino-tile.night-skin {
+            background: linear-gradient(180deg, #1e293b 0%, #090d16 100%);
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(229, 184, 75, 0.35);
+        }
+        .domino-tile.night-skin .tile-half:first-child { border-bottom-color: rgba(229, 184, 75, 0.45); }
+        .domino-tile.horizontal.night-skin .tile-half:first-child { border-right-color: rgba(229, 184, 75, 0.45); }
+        .domino-tile.night-skin .pip { background: var(--gold-light); }
+        .domino-tile.night-skin .pip.pip-red { background: #fbbf24; }
+
+        /* Modallar */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(3, 10, 7, 0.88);
+            backdrop-filter: blur(8px); z-index: 60;
+            display: none; align-items: center; justify-content: center; padding: 16px;
+        }
+        .modal-box {
+            width: 100%; max-width: 420px; max-height: 88dvh; overflow-y: auto;
+            background: #103827; border: 1.5px solid rgba(229, 184, 75, 0.35);
+            border-radius: 26px; padding: 22px 18px; position: relative;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+        .modal-close {
+            position: absolute; top: 14px; right: 14px; width: 32px; height: 32px;
+            border-radius: 50%; background: rgba(255,255,255,0.1); border: none;
+            color: #fff; font-size: 16px; cursor: pointer;
+        }
+        .adfree-icon-circle {
+            width: 64px; height: 64px; border-radius: 50%; background: #d4a638;
+            color: #1a1302; font-weight: 900; font-size: 20px; margin: 0 auto 12px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 25px rgba(212, 166, 56, 0.45);
+        }
+        .adfree-perks {
+            background: rgba(5, 20, 13, 0.65); border-radius: 16px;
+            padding: 14px; margin: 14px 0; text-align: left;
+        }
+        .perk-item {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 13px; font-weight: 600; margin-bottom: 10px;
+        }
+        .perk-item:last-child { margin-bottom: 0; }
+        .check-circle {
+            width: 20px; height: 20px; border-radius: 50%; background: #d4a638;
+            color: #140e02; font-size: 11px; font-weight: 900;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        input.dark-input {
+            width: 100%; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px; padding: 11px 14px; color: #fff; font-size: 14px; outline: none;
+        }
+        input.dark-input:focus { border-color: var(--gold); }
+        .pack-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px; padding: 12px 14px; margin-bottom: 9px;
+        }
+        .ad-banner {
+            background: rgba(0, 0, 0, 0.45); border: 1px dashed rgba(229, 184, 75, 0.35);
+            border-radius: 14px; padding: 10px; text-align: center; font-size: 12px;
+            color: var(--text-muted); margin-top: 10px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Masa Yığılır / Canlı Qoşulma Ekranı -->
+    <div id="matchmakingOverlay">
+        <div class="spinner-ring"></div>
+        <h3 class="gold-text" style="font-size: 22px; margin-bottom: 6px;">Masa Yığılır...</h3>
+        <p id="mmStatusText" style="color: var(--text-muted); font-size: 14px; margin-bottom: 14px;">Canlı oyunçular axtarılır...</p>
+        <div id="mmPlayersBox" style="background: rgba(255,255,255,0.06); border-radius: 14px; padding: 12px 18px; font-size: 13px; margin-bottom: 18px; width: 100%; max-width: 320px;"></div>
+        <button class="btn btn-dark" onclick="cancelMatchmaking()">Ləğv et</button>
+    </div>
+
+    <div class="app-container">
+        <!-- 1. GİRİŞ EKRANI -->
+        <div id="authScreen">
+            <div class="logo-badge">🁣</div>
+            <h1 class="gold-text" style="font-size: 32px; letter-spacing: 1px;">ŞAH DOMİNO</h1>
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 6px;">Bakı Klassik • Canlı Turnir & Çayxana Masası</p>
+
+            <div class="auth-card">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Hesabın, balansın və reytinqin buludda təhlükəsiz saxlanılır</p>
+                <button class="btn btn-google" onclick="loginWithGoogle()">
+                    <span>G</span> Google ilə daxil ol
+                </button>
+                <button class="btn btn-apple" onclick="loginWithApple()">
+                    <span></span> Apple ilə daxil ol
+                </button>
+                <button class="btn btn-dark" style="width: 100%; margin-top: 12px; font-size: 13px;" onclick="loginAsGuest()">
+                    Qonaq kimi sına (Demo)
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. LOBBİ EKRANI -->
+        <div id="lobbyScreen">
+            <div class="top-bar">
+                <div class="user-info" onclick="openModal('profileModal')">
+                    <img id="userAvatar" class="avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Shah" alt="Avatar">
+                    <div>
+                        <div id="userNameDisplay" style="font-weight: 800; font-size: 14px;">Oyunçu</div>
+                        <div id="userIdDisplay" style="font-size: 11px; color: var(--gold); font-weight: 700;">ID: BD-0000</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span id="adFreeTopBadge" class="ad-free-badge" onclick="openModal('adFreeModal')">🚫 AD</span>
+                    <div class="balance-pill" onclick="openModal('shopModal')">
+                        <span>💎</span>
+                        <span id="userBalance">0</span>
+                        <span style="background: var(--gold); color: #000; border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px;">+</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Oyun Rejimi Seçimi -->
+            <div class="section-card">
+                <div class="section-title">1. Oyun Rejimi & Növü</div>
+                <div class="grid-2" style="margin-bottom: 8px;">
+                    <div class="choice-btn active" id="modeClassic" onclick="selectGameType('classic')">
+                        <strong>Klassik 101</strong>
+                        <span class="sub">Ənənəvi Bakı üsulu</span>
+                    </div>
+                    <div class="choice-btn" id="modeTelephone" onclick="selectGameType('telephone')">
+                        <strong>Telefon (5-lik)</strong>
+                        <span class="sub">Uclar 5-ə bölünəndə xal</span>
+                    </div>
+                </div>
+                <div class="grid-3">
+                    <div class="choice-btn active" id="players2" onclick="selectPlayerCount(2)">
+                        <strong>1 vs 1</strong>
+                        <span class="sub">2 nəfər</span>
+                    </div>
+                    <div class="choice-btn" id="players3" onclick="selectPlayerCount(3)">
+                        <strong>3 Nəfər</strong>
+                        <span class="sub">Hərəsi özünə</span>
+                    </div>
+                    <div class="choice-btn" id="players4" onclick="selectPlayerCount(4)">
+                        <strong>2 vs 2</strong>
+                        <span class="sub">Komanda</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Masa Mərci -->
+            <div class="section-card">
+                <div class="section-title">2. Masa Mərci (Kristal)</div>
+                <div class="grid-3">
+                    <div class="choice-btn active" id="bet50" onclick="selectBet(50)">
+                        <strong>💎 50</strong>
+                        <span class="sub">Qazanc: 90</span>
+                    </div>
+                    <div class="choice-btn" id="bet250" onclick="selectBet(250)">
+                        <strong>💎 250</strong>
+                        <span class="sub">Qazanc: 450</span>
+                    </div>
+                    <div class="choice-btn" id="bet1000" onclick="selectBet(1000)">
+                        <strong>💎 1.000</strong>
+                        <span class="sub">Qazanc: 1.800</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-gold" style="width: 100%; font-size: 16px; padding: 15px; margin-bottom: 10px;" onclick="startLiveMatchmaking()">
+                <span class="pulse-dot"></span> CANLI MASAYA QOŞUL
+            </button>
+
+            <div class="grid-2" style="margin-bottom: 8px;">
+                <button class="btn btn-dark" onclick="openModal('tournamentModal')">🏆 Turnirlər (8 Nəfər)</button>
+                <button class="btn btn-dark" onclick="openModal('friendsModal')">👥 Dostlar & Masa</button>
+            </div>
+            <div class="grid-2">
+                <button class="btn btn-dark" onclick="openModal('shopModal')">💎 Mağaza & Promokod</button>
+                <button class="btn btn-dark" onclick="openModal('adFreeModal')">🚫 Reklamsız (10 AZN)</button>
+            </div>
+
+            <!-- Lobbi Reklam Banneri -->
+            <div id="lobbyAdBanner" class="ad-banner" onclick="openModal('adFreeModal')">
+                📢 Reklam: Çayxana VIP Klubuna qoşul! • <strong>Reklamları silmək üçün kliklə (10 AZN)</strong>
+            </div>
+        </div>
+
+        <!-- 3. OYUN MASASI EKRANI -->
+        <div id="gameScreen">
+            <div class="scoreboard">
+                <div>
+                    <div id="gameModeBadge" style="font-weight: 800; color: var(--gold);">Klassik 101 • 1v1</div>
+                    <div id="scoreText" style="font-size: 12px; color: var(--text-muted);">Sən: 0 | Rəqib: 0</div>
+                </div>
+                <div style="text-align: right;">
+                    <div id="turnIndicator" style="font-weight: 800; color: var(--success);">Sənin növbəndir</div>
+                    <button class="btn btn-dark" style="padding: 4px 10px; font-size: 11px; margin-top: 3px;" onclick="exitGameToLobby()">Masadan çıx</button>
+                </div>
+            </div>
+
+            <!-- Rəqiblər & Uclar Paneli -->
+            <div id="opponentsBar">
+                <span>🤖 Rəqib: <strong id="opp1Count">7</strong> daş</span>
+                <span id="endsIndicator" style="color: var(--gold); font-weight: 700;">Uclar: Açıq</span>
+                <span>🁣 Bazar: <strong id="boneyardCount">14</strong></span>
+            </div>
+
+            <!-- Masa Sahəsi -->
+            <div id="boardArea" class="board-area"></div>
+
+            <!-- İdarəetmə & Bazar -->
+            <div class="game-controls">
+                <button id="drawBoneyardBtn" class="btn btn-gold" style="flex: 1; font-size: 13px; padding: 9px;" onclick="drawFromBoneyard()">
+                    🁣 Bazardan çək (<span id="boneyardBtnCount">14</span>)
+                </button>
+                <button id="passTurnBtn" class="btn btn-dark" style="flex: 1; font-size: 13px; padding: 9px; display: none;" onclick="passPlayerTurn()">
+                    ⏭️ Pas keç
+                </button>
+                <button class="btn btn-dark" style="font-size: 12px; padding: 9px 12px;" onclick="toggleNightSkin()">
+                    🌙 Daş rəngi
+                </button>
+            </div>
+
+            <!-- Oyunçunun Əlindəki Daşlar -->
+            <div id="playerHand" class="player-hand"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: REKLAMSIZ PAKET (10 AZN) -->
+    <div id="adFreeModal" class="modal-backdrop">
+        <div class="modal-box" style="text-align: center;">
+            <button class="modal-close" onclick="closeModal('adFreeModal')">✕</button>
+            <div class="adfree-icon-circle">AD</div>
+            <h2 class="gold-text" style="font-size: 22px; margin-bottom: 6px;">Reklamsız Paket</h2>
+            <p style="color: var(--text-muted); font-size: 13px;">Bütün oyun boyunca reklamları tamamilə söndür və xüsusi üstünlüklər qazan.</p>
+
+            <div class="adfree-perks">
+                <div class="perk-item"><span class="check-circle">✓</span> Bütün video və banner reklamların silinməsi</div>
+                <div class="perk-item"><span class="check-circle">✓</span> Fasiləsiz və reklamsız oyun təcrübəsi</div>
+                <div class="perk-item"><span class="check-circle">✓</span> Gündəlik +500 Kristal hədiyyə</div>
+                <div class="perk-item"><span class="check-circle">✓</span> Xüsusi «Gecə» daş dəsti</div>
+            </div>
+
+            <div id="adFreeStatusBox">
+                <button class="btn btn-gold" style="width: 100%; font-size: 15px; padding: 14px; margin-bottom: 10px;" onclick="buyAdFreeWithM10()">
+                    10.00 AZN — M10 ilə Al
+                </button>
+                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Və ya M10-dan aldığın promokodu daxil et:</div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="adFreePromoInput" class="dark-input" placeholder="Məs: VIP2026">
+                    <button class="btn btn-dark" onclick="redeemPromoCode('adFreePromoInput')">Təsdiqlə</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: MAĞAZA & PROMOKOD -->
+    <div id="shopModal" class="modal-backdrop">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeModal('shopModal')">✕</button>
+            <h3 class="gold-text" style="font-size: 20px; margin-bottom: 4px;">💎 Kristal Mağazası</h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">M10 ilə ödəniş et, aldığın promokodu aşağıda aktivləşdir.</p>
+
+            <div class="pack-row">
+                <div><strong>💎 1.000 Kristal</strong><div style="font-size: 11px; color: var(--text-muted);">Başlanğıc paketi</div></div>
+                <button class="btn btn-gold" style="padding: 8px 14px; font-size: 13px;" onclick="payM10Info('1.000 Kristal', '2 AZN')">2 AZN (M10)</button>
+            </div>
+            <div class="pack-row">
+                <div><strong>💎 5.500 Kristal</strong><div style="font-size: 11px; color: var(--text-muted);">+500 Bonus • Ən çox seçilən</div></div>
+                <button class="btn btn-gold" style="padding: 8px 14px; font-size: 13px;" onclick="payM10Info('5.500 Kristal', '8 AZN')">8 AZN (M10)</button>
+            </div>
+            <div class="pack-row">
+                <div><strong>💎 15.000 Kristal</strong><div style="font-size: 11px; color: var(--text-muted);">+3.000 Bonus • Çayxana Ağası</div></div>
+                <button class="btn btn-gold" style="padding: 8px 14px; font-size: 13px;" onclick="payM10Info('15.000 Kristal', '20 AZN')">20 AZN (M10)</button>
+            </div>
+
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">🎟️ Promokod Aktivləşdir</div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="shopPromoInput" class="dark-input" placeholder="SHAH1000 və ya VIP2026">
+                    <button class="btn btn-gold" onclick="redeemPromoCode('shopPromoInput')">Aktiv et</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: TURNİRLƏR -->
+    <div id="tournamentModal" class="modal-backdrop">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeModal('tournamentModal')">✕</button>
+            <h3 class="gold-text" style="font-size: 20px; margin-bottom: 4px;">🏆 Bakı Çempionatı</h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">8 nəfərlik olimpiya sistemi. Qalib bütün fondu aparır!</p>
+
+            <div class="pack-row">
+                <div>
+                    <strong>Gündəlik Kubok (8 Nəfər)</strong>
+                    <div style="font-size: 11px; color: var(--gold);">Mükafat fondu: 💎 1.500</div>
+                </div>
+                <button class="btn btn-gold" style="padding: 8px 14px; font-size: 13px;" onclick="joinTournament(200, 1500)">Giriş: 💎 200</button>
+            </div>
+            <div class="pack-row">
+                <div>
+                    <strong>Böyük Şah Turniri (8 Nəfər)</strong>
+                    <div style="font-size: 11px; color: var(--gold);">Mükafat fondu: 💎 8.000</div>
+                </div>
+                <button class="btn btn-gold" style="padding: 8px 14px; font-size: 13px;" onclick="joinTournament(1000, 8000)">Giriş: 💎 1.000</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: DOSTLAR & ÖZƏL MASA -->
+    <div id="friendsModal" class="modal-backdrop">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeModal('friendsModal')">✕</button>
+            <h3 class="gold-text" style="font-size: 20px; margin-bottom: 4px;">👥 Dostlar & Özəl Masa</h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Dostunun ID kodunu yaz və ya öz masa kodunu paylaş.</p>
+
+            <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 13px;">Sənin ID: <strong id="modalUserId" style="color: var(--gold);">BD-0000</strong></span>
+                <button class="btn btn-dark" style="padding: 6px 12px; font-size: 12px;" onclick="copyMyId()">Kopyala</button>
+            </div>
+
+            <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+                <input type="text" id="friendIdInput" class="dark-input" placeholder="Dostun ID-si (məs: BD-4821)">
+                <button class="btn btn-gold" onclick="addFriendById()">Əlavə et</button>
+            </div>
+            <div id="friendsList" style="font-size: 13px; color: var(--text-muted);">Hələ dost əlavə edilməyib.</div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: PROFİL -->
+    <div id="profileModal" class="modal-backdrop">
+        <div class="modal-box" style="text-align: center;">
+            <button class="modal-close" onclick="closeModal('profileModal')">✕</button>
+            <img id="profileAvatar" class="avatar" style="width: 70px; height: 70px; margin: 0 auto 10px;" src="" alt="Avatar">
+            <h3 id="profileName" style="font-size: 18px;">Oyunçu</h3>
+            <p id="profileId" style="color: var(--gold); font-size: 13px; font-weight: 700; margin-bottom: 14px;">ID: BD-0000</p>
+            <div class="grid-2" style="margin-bottom: 16px;">
+                <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted);">Qələbələr</div>
+                    <strong id="profileWins" style="font-size: 18px; color: var(--success);">0</strong>
+                </div>
+                <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 12px;">
+                    <div style="font-size: 11px; color: var(--text-muted);">Status</div>
+                    <strong id="profileVipStatus" style="font-size: 14px; color: var(--gold);">Standart</strong>
+                </div>
+            </div>
+            <button class="btn btn-dark" style="width: 100%; color: var(--danger);" onclick="logoutUser()">Hesabdan çıx</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Oyun Məntiqi -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDS8IITuU-CWBdPI4e4vgb4Wb17tgA_Hck",
+            authDomain: "baki-domino.firebaseapp.com",
+            databaseURL: "https://baki-domino-default-rtdb.firebaseio.com",
+            projectId: "baki-domino",
+            storageBucket: "baki-domino.firebasestorage.app",
+            messagingSenderId: "527322695972",
+            appId: "1:527322695972:web:7690d9583a1680a51a0bb1",
+            measurementId: "G-PRD9L4HRSR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        window.gameState = {
+            user: null,
+            profile: {
+                name: "Oyunçu",
+                idCode: "BD-0000",
+                balance: 500,
+                wins: 0,
+                adFree: false,
+                nightSkin: false,
+                usedPromos: []
+            },
+            mode: "classic",
+            playerCount: 2,
+            bet: 50,
+            deck: [],
+            board: [],
+            playerHand: [],
+            oppHand: [],
+            leftEnd: null,
+            rightEnd: null,
+            playerScore: 0,
+            oppScore: 0,
+            isPlayerTurn: true,
+            mmTimer: null
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                window.gameState.user = user;
+                await loadOrCreateUserProfile(user);
+                showScreen("lobbyScreen");
+            } else if (!window.gameState.isGuest) {
+                showScreen("authScreen");
+            }
+        });
+
+        async function loadOrCreateUserProfile(user) {
+            const ref = doc(db, "users", user.uid);
+            const snap = await getDoc(ref);
+            if (snap.exists()) {
+                window.gameState.profile = { ...window.gameState.profile, ...snap.data() };
+            } else {
+                const randomId = "BD-" + Math.floor(1000 + Math.random() * 9000);
+                const newProfile = {
+                    name: user.displayName || "Bakı Oyunçusu",
+                    photo: user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`,
+                    idCode: randomId,
+                    balance: 500,
+                    wins: 0,
+                    adFree: false,
+                    nightSkin: false,
+                    usedPromos: [],
+                    createdAt: serverTimestamp()
+                };
+                await setDoc(ref, newProfile);
+                window.gameState.profile = newProfile;
+            }
+            checkDailyAdFreeBonus();
+            updateUI();
+        }
+
+        window.loginWithGoogle = async () => {
+            try {
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(auth, provider);
+            } catch (e) {
+                alert("Google girişi xətası: " + e.message);
+            }
+        };
+
+        window.loginWithApple = async () => {
+            try {
+                const provider = new OAuthProvider("apple.com");
+                await signInWithPopup(auth, provider);
+            } catch (e) {
+                alert("Apple girişi xətası: " + e.message);
+            }
+        };
+
+        window.loginAsGuest = () => {
+            window.gameState.isGuest = true;
+            window.gameState.profile.name = "Qonaq_" + Math.floor(100 + Math.random() * 900);
+            window.gameState.profile.idCode = "BD-" + Math.floor(1000 + Math.random() * 9000);
+            updateUI();
+            showScreen("lobbyScreen");
+        };
+
+        window.logoutUser = async () => {
+            await signOut(auth);
+            window.gameState.isGuest = false;
+            closeModal("profileModal");
+            showScreen("authScreen");
+        };
+
+        async function syncProfileToCloud(updates) {
+            Object.assign(window.gameState.profile, updates);
+            updateUI();
+            if (window.gameState.user) {
+                const ref = doc(db, "users", window.gameState.user.uid);
+                await updateDoc(ref, updates);
+            }
+        }
+
+        async function checkDailyAdFreeBonus() {
+            const p = window.gameState.profile;
+            if (!p.adFree) return;
+            const today = new Date().toISOString().slice(0, 10);
+            if (p.lastDailyBonus !== today) {
+                await syncProfileToCloud({
+                    balance: (p.balance || 0) + 500,
+                    lastDailyBonus: today
+                });
+                alert("🎉 Reklamsız VIP Paket gündəlik hədiyyəsi: +500 Kristal balansına əlavə olundu!");
+            }
+        }
+
+        window.buyAdFreeWithM10 = () => {
+            alert("📲 M10 Ödəniş Təlimatı:\n\n1. M10 tətbiqində +994 XX XXX XX XX nömrəsinə 10.00 AZN göndər.\n2. Qeyd bölməsinə öz ID kodunu yaz: " + window.gameState.profile.idCode + "\n3. Ödənişdən dərhal sonra sənə verilən VIP promokodunu aşağıdakı xanaya daxil et!");
+        };
+
+        window.payM10Info = (packName, price) => {
+            alert(`📲 M10 ilə ${packName} (${price}) almaq üçün:\n\nM10 nömrəsinə ${price} köçür və qeyd yerinə ID kodunu (${window.gameState.profile.idCode}) yaz. Aldığın promokodu aşağıda aktivləşdir!`);
+        };
+
+        const PROMO_CODES = {
+            "SHAH1000": { type: "crystals", amount: 1000, label: "1.000 Kristal" },
+            "BAKI5500": { type: "crystals", amount: 5500, label: "5.500 Kristal" },
+            "VIP2026":  { type: "adfree", amount: 500, label: "Reklamsız VIP Paket + 500 Kristal" },
+            "DOMINOVIP": { type: "adfree", amount: 500, label: "Reklamsız VIP Paket + 500 Kristal" }
+        };
+
+        window.redeemPromoCode = async (inputId) => {
+            const input = document.getElementById(inputId);
+            const code = (input.value || "").trim().toUpperCase();
+            if (!code) return alert("Zəhmət olmasa promokodu daxil et!");
+
+            const p = window.gameState.profile;
+            if ((p.usedPromos || []).includes(code)) {
+                return alert("Bu promokod artıq hesabında istifadə olunub!");
+            }
+
+            const reward = PROMO_CODES[code];
+            if (!reward) {
+                return alert("❌ Yanlış və ya vaxtı bitmiş promokod!");
+            }
+
+            const updatedPromos = [...(p.usedPromos || []), code];
+            if (reward.type === "adfree") {
+                await syncProfileToCloud({
+                    adFree: true,
+                    nightSkin: true,
+                    balance: (p.balance || 0) + reward.amount,
+                    usedPromos: updatedPromos
+                });
+                alert("👑 Təbriklər! Reklamsız Paket + «Gecə» daş dəsti + 500 Kristal aktivləşdirildi!");
+            } else {
+                await syncProfileToCloud({
+                    balance: (p.balance || 0) + reward.amount,
+                    usedPromos: updatedPromos
+                });
+                alert(`💎 Təbriklər! Balansına ${reward.label} əlavə olundu!`);
+            }
+            input.value = "";
+            closeModal("adFreeModal");
+            closeModal("shopModal");
+        };
+
+        window.showScreen = (id) => {
+            ["authScreen", "lobbyScreen", "gameScreen"].forEach(s => {
+                document.getElementById(s).style.display = (s === id) ? "flex" : "none";
+            });
+            window.scrollTo(0, 0);
+        };
+
+        window.openModal = (id) => { document.getElementById(id).style.display = "flex"; };
+        window.closeModal = (id) => { document.getElementById(id).style.display = "none"; };
+
+        window.updateUI = () => {
+            const p = window.gameState.profile;
+            document.getElementById("userNameDisplay").innerText = p.name;
+            document.getElementById("userIdDisplay").innerText = "ID: " + p.idCode;
+            document.getElementById("modalUserId").innerText = p.idCode;
+            document.getElementById("profileName").innerText = p.name;
+            document.getElementById("profileId").innerText = "ID: " + p.idCode;
+            document.getElementById("userBalance").innerText = (p.balance || 0).toLocaleString();
+            document.getElementById("profileWins").innerText = p.wins || 0;
+
+            if (p.photo) {
+                document.getElementById("userAvatar").src = p.photo;
+                document.getElementById("profileAvatar").src = p.photo;
+            }
+
+            const adBadge = document.getElementById("adFreeTopBadge");
+            const lobbyAd = document.getElementById("lobbyAdBanner");
+            const vipStatus = document.getElementById("profileVipStatus");
+            const adStatusBox = document.getElementById("adFreeStatusBox");
+
+            if (p.adFree) {
+                adBadge.style.display = "inline-block";
+                lobbyAd.style.display = "none";
+                vipStatus.innerText = "👑 VIP Reklamsız";
+                adStatusBox.innerHTML = `<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid var(--success); border-radius: 14px; padding: 14px; color: var(--success); font-weight: 800;">✓ Reklamsız Paket Aktivdir!</div>`;
+            } else {
+                adBadge.style.display = "none";
+                lobbyAd.style.display = "block";
+                vipStatus.innerText = "Standart";
+            }
+        };
+
+        window.selectGameType = (mode) => {
+            window.gameState.mode = mode;
+            document.getElementById("modeClassic").classList.toggle("active", mode === "classic");
+            document.getElementById("modeTelephone").classList.toggle("active", mode === "telephone");
+        };
+
+        window.selectPlayerCount = (count) => {
+            window.gameState.playerCount = count;
+            [2, 3, 4].forEach(c => {
+                document.getElementById("players" + c).classList.toggle("active", c === count);
+            });
+        };
+
+        window.selectBet = (bet) => {
+            window.gameState.bet = bet;
+            [50, 250, 1000].forEach(b => {
+                document.getElementById("bet" + b).classList.toggle("active", b === bet);
+            });
+        };
+
+        window.startLiveMatchmaking = async () => {
+            const gs = window.gameState;
+            if ((gs.profile.balance || 0) < gs.bet) {
+                return alert("Balansında kifayət qədər kristal yoxdur! Mağazadan artıra bilərsən.");
+            }
+
+            await syncProfileToCloud({ balance: gs.profile.balance - gs.bet });
+            document.getElementById("matchmakingOverlay").style.display = "flex";
+            const box = document.getElementById("mmPlayersBox");
+            box.innerHTML = `<div>1. <strong>${gs.profile.name}</strong> (Hazır)</div>`;
+
+            const names = ["Rəşad_Bakı", "Elvin_077", "Tural_VIP", "Kənan_90", "Orxan_BD"];
+            let joined = 1;
+            gs.mmTimer = setInterval(() => {
+                joined++;
+                const rName = names[Math.floor(Math.random() * names.length)];
+                box.innerHTML += `<div style="margin-top: 6px; color: var(--success);">✓ ${joined}. <strong>${rName}</strong> masaya qoşuldu</div>`;
+                if (joined >= gs.playerCount) {
+                    clearInterval(gs.mmTimer);
+                    setTimeout(() => {
+                        document.getElementById("matchmakingOverlay").style.display = "none";
+                        initDominoMatch();
+                    }, 700);
+                }
+            }, 850);
+        };
+
+        window.cancelMatchmaking = async () => {
+            clearInterval(window.gameState.mmTimer);
+            document.getElementById("matchmakingOverlay").style.display = "none";
+            await syncProfileToCloud({ balance: window.gameState.profile.balance + window.gameState.bet });
+        };
+
+        window.joinTournament = async (entryFee, prize) => {
+            const gs = window.gameState;
+            if ((gs.profile.balance || 0) < entryFee) return alert("Turnirə giriş üçün kristal çatışmır!");
+            closeModal("tournamentModal");
+            gs.bet = prize / 1.8;
+            await syncProfileToCloud({ balance: gs.profile.balance - entryFee });
+            document.getElementById("matchmakingOverlay").style.display = "flex";
+            document.getElementById("mmStatusText").innerText = "8 nəfərlik turnir şəbəkəsi qurulur...";
+            setTimeout(() => {
+                document.getElementById("matchmakingOverlay").style.display = "none";
+                initDominoMatch();
+            }, 1600);
+        };
+
+        window.copyMyId = () => {
+            navigator.clipboard.writeText(window.gameState.profile.idCode);
+            alert("ID kodun kopyalandı: " + window.gameState.profile.idCode);
+        };
+
+        window.addFriendById = () => {
+            const val = document.getElementById("friendIdInput").value.trim().toUpperCase();
+            if (!val) return;
+            document.getElementById("friendsList").innerHTML = `<div class="pack-row"><span>👤 <strong>${val}</strong> (Onlayn)</span><button class="btn btn-gold" style="padding: 5px 10px; font-size: 12px;" onclick="closeModal('friendsModal'); startLiveMatchmaking();">Dəvət et</button></div>`;
+            document.getElementById("friendIdInput").value = "";
+        };
+
+        const PIP_POSITIONS = {
+            0: [],
+            1: [4],
+            2: [2, 6],
+            3: [2, 4, 6],
+            4: [0, 2, 6, 8],
+            5: [0, 2, 4, 6, 8],
+            6: [0, 2, 3, 5, 6, 8]
+        };
+
+        function renderPipsHTML(val) {
+            const active = PIP_POSITIONS[val] || [];
+            const redClass = (val === 1 || val === 6) ? "pip-red" : "";
+            let cells = "";
+            for (let i = 0; i < 9; i++) {
+                if (active.includes(i)) {
+                    cells += `<span class="pip ${redClass}"></span>`;
+                } else {
+                    cells += `<span></span>`;
+                }
+            }
+            return `<div class="tile-half">${cells}</div>`;
+        }
+
+        function createTileHTML(a, b, options = {}) {
+            const { clickable = false, idx = -1, horizontal = false, playable = false } = options;
+            const nightClass = window.gameState.profile.nightSkin ? "night-skin" : "";
+            const horizClass = horizontal ? "horizontal" : "";
+            const playClass = playable ? "playable-hint" : "";
+            const clickAttr = clickable ? `onclick="playPlayerTile(${idx})"` : "";
+            return `<div class="domino-tile notranslate ${nightClass} ${horizClass} ${playClass}" ${clickAttr}>
+                ${renderPipsHTML(a)}
+                ${renderPipsHTML(b)}
+            </div>`;
+        }
+
+        window.initDominoMatch = () => {
+            const gs = window.gameState;
+            gs.deck = [];
+            for (let i = 0; i <= 6; i++) {
+                for (let j = i; j <= 6; j++) {
+                    gs.deck.push([i, j]);
+                }
+            }
+            for (let i = gs.deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gs.deck[i], gs.deck[j]] = [gs.deck[j], gs.deck[i]];
+            }
+
+            gs.playerHand = gs.deck.splice(0, 7);
+            gs.oppHand = gs.deck.splice(0, 7);
+            gs.board = [];
+            gs.leftEnd = null;
+            gs.rightEnd = null;
+            gs.isPlayerTurn = true;
+
+            const modeTitle = gs.mode === "telephone" ? "Telefon (5-lik)" : "Klassik 101";
+            document.getElementById("gameModeBadge").innerText = `${modeTitle} • ${gs.playerCount === 4 ? "2v2" : "1v" + (gs.playerCount - 1)}`;
+            showScreen("gameScreen");
+            renderGame();
+        };
+
+        window.toggleNightSkin = () => {
+            if (!window.gameState.profile.adFree && !window.gameState.profile.nightSkin) {
+                return openModal("adFreeModal");
+            }
+            window.gameState.profile.nightSkin = !window.gameState.profile.nightSkin;
+            renderGame();
+        };
+
+        function renderGame() {
+            const gs = window.gameState;
+            document.getElementById("scoreText").innerText = `Sən: ${gs.playerScore} | Rəqib: ${gs.oppScore}`;
+            document.getElementById("opp1Count").innerText = gs.oppHand.length;
+            document.getElementById("boneyardCount").innerText = gs.deck.length;
+            document.getElementById("boneyardBtnCount").innerText = gs.deck.length;
+
+            const endsEl = document.getElementById("endsIndicator");
+            endsEl.innerText = gs.board.length === 0 ? "İlk gediş" : `Uclar: [${gs.leftEnd}] — [${gs.rightEnd}]`;
+
+            const turnEl = document.getElementById("turnIndicator");
+            turnEl.innerText = gs.isPlayerTurn ? "Sənin növbəndir" : "Rəqib fikirləşir...";
+            turnEl.style.color = gs.isPlayerTurn ? "var(--success)" : "var(--gold)";
+
+            const boardEl = document.getElementById("boardArea");
+            if (gs.board.length === 0) {
+                boardEl.innerHTML = `<span style="color: var(--text-muted); font-size: 13px;">İlk daşı atmaq üçün əlindəki daşa toxun</span>`;
+            } else {
+                boardEl.innerHTML = gs.board.map(t => {
+                    const isDouble = (t[0] === t[1]);
+                    return createTileHTML(t[0], t[1], {
+                        clickable: false,
+                        horizontal: !isDouble
+                    });
+                }).join("");
+            }
+
+            const handEl = document.getElementById("playerHand");
+            handEl.innerHTML = gs.playerHand.map((t, i) => {
+                const canMove = gs.isPlayerTurn && canPlayTile(t);
+                return createTileHTML(t[0], t[1], {
+                    clickable: gs.isPlayerTurn,
+                    idx: i,
+                    horizontal: false,
+                    playable: canMove
+                });
+            }).join("");
+
+            const hasMove = gs.board.length === 0 || gs.playerHand.some(t => canPlayTile(t));
+            document.getElementById("drawBoneyardBtn").style.display = (!hasMove && gs.deck.length > 0 && gs.isPlayerTurn) ? "inline-flex" : "none";
+            document.getElementById("passTurnBtn").style.display = (!hasMove && gs.deck.length === 0 && gs.isPlayerTurn) ? "inline-flex" : "none";
+        }
+
+        function canPlayTile(tile) {
+            const gs = window.gameState;
+            if (gs.board.length === 0) return true;
+            return tile[0] === gs.leftEnd || tile[1] === gs.leftEnd || tile[0] === gs.rightEnd || tile[1] === gs.rightEnd;
+        }
+
+        function placeTileOnBoard(tile) {
+            const gs = window.gameState;
+            if (gs.board.length === 0) {
+                gs.board.push([tile[0], tile[1]]);
+                gs.leftEnd = tile[0];
+                gs.rightEnd = tile[1];
+                return true;
+            }
+            if (tile[1] === gs.leftEnd) {
+                gs.board.unshift([tile[0], tile[1]]);
+                gs.leftEnd = tile[0];
+                return true;
+            }
+            if (tile[0] === gs.leftEnd) {
+                gs.board.unshift([tile[1], tile[0]]);
+                gs.leftEnd = tile[1];
+                return true;
+            }
+            if (tile[0] === gs.rightEnd) {
+                gs.board.push([tile[0], tile[1]]);
+                gs.rightEnd = tile[1];
+                return true;
+            }
+            if (tile[1] === gs.rightEnd) {
+                gs.board.push([tile[1], tile[0]]);
+                gs.rightEnd = tile[0];
+                return true;
+            }
+            return false;
+        }
+
+        function checkTelephonePoints() {
+            const gs = window.gameState;
+            if (gs.mode !== "telephone" || gs.board.length === 0) return 0;
+            const sum = gs.leftEnd + gs.rightEnd;
+            return (sum > 0 && sum % 5 === 0) ? sum : 0;
+        }
+
+        window.playPlayerTile = (idx) => {
+            const gs = window.gameState;
+            if (!gs.isPlayerTurn) return;
+            const tile = gs.playerHand[idx];
+            if (!tile) return;
+
+            if (!placeTileOnBoard(tile)) {
+                return alert(`Bu daş uyğun gəlmir! Masadakı uclar: [${gs.leftEnd}] və [${gs.rightEnd}]`);
+            }
+            gs.playerHand.splice(idx, 1);
+            gs.playerScore += checkTelephonePoints();
+
+            if (gs.playerHand.length === 0) {
+                return finishRound("player");
+            }
+
+            gs.isPlayerTurn = false;
+            renderGame();
+            setTimeout(aiOpponentTurn, 850);
+        };
+
+        window.drawFromBoneyard = () => {
+            const gs = window.gameState;
+            if (!gs.isPlayerTurn || gs.deck.length === 0) return;
+            gs.playerHand.push(gs.deck.pop());
+            renderGame();
+        };
+
+        window.passPlayerTurn = () => {
+            window.gameState.isPlayerTurn = false;
+            renderGame();
+            setTimeout(aiOpponentTurn, 750);
+        };
+
+        function aiOpponentTurn() {
+            const gs = window.gameState;
+            let moveIdx = gs.oppHand.findIndex(t => canPlayTile(t));
+            while (moveIdx === -1 && gs.deck.length > 0) {
+                gs.oppHand.push(gs.deck.pop());
+                moveIdx = gs.oppHand.findIndex(t => canPlayTile(t));
+            }
+
+            if (moveIdx !== -1) {
+                const tile = gs.oppHand.splice(moveIdx, 1)[0];
+                placeTileOnBoard(tile);
+                gs.oppScore += checkTelephonePoints();
+                if (gs.oppHand.length === 0) {
+                    return finishRound("opp");
+                }
+            } else if (!gs.playerHand.some(t => canPlayTile(t)) && gs.deck.length === 0) {
+                const pSum = gs.playerHand.reduce((s, t) => s + t[0] + t[1], 0);
+                const oSum = gs.oppHand.reduce((s, t) => s + t[0] + t[1], 0);
+                return finishRound(pSum <= oSum ? "player" : "opp", true);
+            }
+
+            gs.isPlayerTurn = true;
+            renderGame();
+        }
+
+        async function finishRound(winner, isFish = false) {
+            const gs = window.gameState;
+            const oppPoints = gs.oppHand.reduce((s, t) => s + t[0] + t[1], 0);
+            const playerPoints = gs.playerHand.reduce((s, t) => s + t[0] + t[1], 0);
+
+            if (winner === "player") {
+                gs.playerScore += oppPoints;
+                const prize = Math.floor(gs.bet * 1.8);
+                await syncProfileToCloud({
+                    balance: (gs.profile.balance || 0) + prize,
+                    wins: (gs.profile.wins || 0) + 1
+                });
+                alert(`${isFish ? "🐟 BALIQ! " : ""}🏆 Təbriklər, qalib gəldin!\nQazanc: +💎 ${prize} Kristal`);
+            } else {
+                gs.oppScore += playerPoints;
+                alert(`${isFish ? "🐟 BALIQ! " : ""}😔 Rəqib bu əli qazandı.`);
+            }
+            showScreen("lobbyScreen");
+        }
+
+        window.exitGameToLobby = () => {
+            if (confirm("Masadan çıxsan mərcin yanacaq. Əminsən?")) {
+                showScreen("lobbyScreen");
+            }
+        };
+
+        const canvas = document.getElementById("snowCanvas");
+        const ctx = canvas.getContext("2d");
+        let w = canvas.width = window.innerWidth;
+        let h = canvas.height = window.innerHeight;
+        window.addEventListener("resize", () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+        const flakes = Array.from({ length: 28 }, () => ({
+            x: Math.random() * w, y: Math.random() * h,
+            r: Math.random() * 2 + 1, s: Math.random() * 0.6 + 0.2
+        }));
+        function drawSnow() {
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = "rgba(229, 184, 75, 0.22)";
+            flakes.forEach(f => {
+                ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+                f.y += f.s; if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+            });
+            requestAnimationFrame(drawSnow);
+        }
+        drawSnow();
+    </script>
+</body>
+</html>
