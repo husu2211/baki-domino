@@ -143,9 +143,14 @@
   .btn-guest:active { transform: scale(0.97); }
 
   .auth-error {
-    margin-top: 10px;
+    margin-top: 12px;
     font-size: 12px;
-    color: #fca5a5;
+    line-height: 1.45;
+    color: #fde047;
+    background: rgba(245, 185, 66, 0.12);
+    border: 1px solid rgba(245, 185, 66, 0.35);
+    border-radius: 12px;
+    padding: 10px;
     display: none;
   }
 
@@ -858,10 +863,18 @@
   </div>
 </div>
 
-<!-- REAL FIREBASE GOOGLE AUTH (REDIRECT — POPUP BLOKU YOXDUR) -->
+<!-- REAL FIREBASE GOOGLE AUTH (POPUP + SESSİYA YADDAŞI) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    setPersistence,
+    browserLocalPersistence,
+    onAuthStateChanged,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDS8IITuU-CWBdPI4e4vgb4Wb17tgA_Hck",
@@ -877,22 +890,9 @@
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
 
-  getRedirectResult(auth)
-    .then((result) => {
-      if (result && result.user) {
-        const user = result.user;
-        const displayName = user.displayName || user.email || "Oyunçu";
-        window.enterLobby(displayName, user.email, user.photoURL);
-      }
-    })
-    .catch((error) => {
-      const errBox = document.getElementById("auth-error-msg");
-      if (errBox) {
-        errBox.textContent = "Giriş xətası: " + (error.message || "Yenidən yoxlayın");
-        errBox.style.display = "block";
-      }
-    });
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
 
   onAuthStateChanged(auth, (user) => {
     if (user) {
@@ -908,10 +908,20 @@
     btn.disabled = true;
 
     try {
-      await signInWithRedirect(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      const displayName = user.displayName || user.email || "Oyunçu";
+      window.enterLobby(displayName, user.email, user.photoURL);
     } catch (error) {
-      errBox.textContent = "Giriş xətası: " + (error.message || "Yenidən yoxlayın");
+      if (error.code === "auth/popup-blocked") {
+        errBox.innerHTML = "Brauzer açılan pəncərəni blokladı. Yuxarıdakı <b>«Her zaman göster»</b> düyməsinə toxunun və ya aşağıdan <b>Qonaq kimi</b> daxil olun.";
+      } else if (error.code === "auth/popup-closed-by-user" || error.code === "auth/cancelled-popup-request") {
+        errBox.textContent = "Google giriş pəncərəsi bağlandı. Yenidən toxunun.";
+      } else {
+        errBox.textContent = "Giriş alınmadı: " + (error.message || "Yenidən yoxlayın");
+      }
       errBox.style.display = "block";
+    } finally {
       btn.disabled = false;
     }
   };
@@ -1081,7 +1091,6 @@ function startGame() {
     ];
     state.scores = { A: 0, B: 0 };
   } else if (config.playerMode === 'ffa3') {
-    // 3 nəfər: hərə özünə, komanda yoxdur!
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: '0', hand: [] },
       { id: 1, name: 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
@@ -1089,7 +1098,6 @@ function startGame() {
     ];
     state.scores = { 0: 0, 1: 0, 2: 0 };
   } else {
-    // 4 nəfər: hərə özünə, komanda yoxdur!
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: '0', hand: [] },
       { id: 1, name: 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
@@ -1144,7 +1152,6 @@ function startRound() {
   state.roundOver = false;
   state.isFirstMoveOfRound = true;
 
-  // 365 -> 3-2 başlayır, 101 -> 1-1 başlayır
   state.requiredFirstTile = config.targetScore === 365 ? [3, 2] : [1, 1];
 
   let deck = shuffle(createFullDeck());
