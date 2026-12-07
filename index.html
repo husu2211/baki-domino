@@ -815,6 +815,33 @@
       background: rgba(56, 189, 248, 0.22);
     }
 
+
+    /* ADDED: Luxury & Antikvar Styles */
+    .avatar-frame.frame-shah { border-color: #fde047; box-shadow: 0 0 18px rgba(253, 224, 71, 0.85), inset 0 0 8px rgba(234, 179, 8, 0.6); }
+    .avatar-frame.frame-ruby { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244, 63, 94, 0.85); }
+    .avatar-frame.frame-imperial { border-color: #c084fc; box-shadow: 0 0 18px rgba(192, 132, 252, 0.85); }
+    .avatar-frame.frame-antikvar { border-color: #d97706; box-shadow: 0 0 18px rgba(217, 119, 6, 0.9); }
+
+    .tile-shah-gold { background: linear-gradient(145deg, #fef08a, #ca8a04); color: #271702; border: 1.5px solid #fffbeb; }
+    .tile-ruby { background: linear-gradient(145deg, #9f1239, #4c0519); color: #fecdd3; border: 1.5px solid #fb7185; }
+    .tile-ivory-antique { background: linear-gradient(145deg, #f5e6c8, #cbb282); color: #3b230a; border: 1.5px solid #92400e; }
+    .tile-diamond { background: linear-gradient(145deg, #e0f2fe, #0284c7); color: #082f49; border: 1.5px solid #ffffff; }
+    .tile-ottoman { background: linear-gradient(145deg, #065f46, #022c22); color: #fde047; border: 1.5px solid #f59e0b; }
+
+    .badge-antikvar {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: linear-gradient(135deg, #d97706, #92400e);
+      color: #fef3c7;
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
     /* Chat */
     .chat-box {
       display: flex;
@@ -921,15 +948,22 @@
       </div>
 
       <!-- Active Mode Switcher ("Klassik 101" / "Telefon 365") -->
-      <div class="card-box" style="display:flex; align-items:center; justify-content:space-between; padding:11px 14px;">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-size:24px;">🁣</span>
-          <div>
-            <div style="font-weight:800; font-size:15px;" id="active-mode-title">Klassik 101</div>
-            <div style="font-size:11px; color:var(--text-muted);">aktiv oyun rejimi</div>
+      <div class="card-box" style="display:flex; flex-direction:column; gap:8px; padding:11px 14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:24px;">🁣</span>
+            <div>
+              <div style="font-weight:800; font-size:15px;" id="active-mode-title">Klassik 101</div>
+              <div style="font-size:11px; color:var(--text-muted);">aktiv oyun rejimi</div>
+            </div>
           </div>
+          <button type="button" class="btn btn-dark btn-sm" onclick="toggleActiveGameMode()">dəyiş ⇄</button>
         </div>
-        <button type="button" class="btn btn-dark btn-sm" onclick="toggleActiveGameMode()">dəyiş ⇄</button>
+        <div class="grid-3" style="padding-top:4px; border-top:1px solid rgba(147, 197, 253, 0.12);">
+          <button type="button" class="btn btn-gold btn-sm home-fmt-btn" data-pcount="2" onclick="setHomePlayerFormat(2, this)" style="width:100%; font-size:11px; padding:6px 4px;">⚔️ 1x1</button>
+          <button type="button" class="btn btn-dark btn-sm home-fmt-btn" data-pcount="3" onclick="setHomePlayerFormat(3, this)" style="width:100%; font-size:11px; padding:6px 4px;">🔥 Hərə özünə</button>
+          <button type="button" class="btn btn-dark btn-sm home-fmt-btn" data-pcount="4" onclick="setHomePlayerFormat(4, this)" style="width:100%; font-size:11px; padding:6px 4px;">🤝 2x2</button>
+        </div>
       </div>
 
       <!-- Gold Matchmaking Hero Card ("Rəqib tap") -->
@@ -1075,10 +1109,11 @@
         <button type="button" class="btn btn-gold btn-sm" onclick="openCrystalShop()">💎 Kristal Al / Promokod</button>
       </div>
 
-      <div class="grid-3">
-        <button type="button" class="btn btn-gold btn-sm" data-scat="tiles" onclick="renderShopCategory('tiles', this)" style="width:100%;">Daşlar</button>
-        <button type="button" class="btn btn-dark btn-sm" data-scat="tables" onclick="renderShopCategory('tables', this)" style="width:100%;">Masalar</button>
-        <button type="button" class="btn btn-dark btn-sm" data-scat="frames" onclick="renderShopCategory('frames', this)" style="width:100%;">Çərçivələr</button>
+      <div class="grid-4">
+        <button type="button" class="btn btn-gold btn-sm" data-scat="tiles" onclick="renderShopCategory('tiles', this)" style="width:100%; padding:7px 4px;">Daşlar</button>
+        <button type="button" class="btn btn-dark btn-sm" data-scat="tables" onclick="renderShopCategory('tables', this)" style="width:100%; padding:7px 4px;">Masalar</button>
+        <button type="button" class="btn btn-dark btn-sm" data-scat="frames" onclick="renderShopCategory('frames', this)" style="width:100%; padding:7px 4px;">Çərçivələr</button>
+        <button type="button" class="btn btn-dark btn-sm" data-scat="antikvar" onclick="renderShopCategory('antikvar', this)" style="width:100%; padding:7px 4px;">🏺 Antikvar</button>
       </div>
 
       <div class="shop-grid-3" id="shop-visual-grid"></div>
@@ -1304,11 +1339,20 @@
           <div style="font-size:10px; color:var(--text-muted);">Uclar 5-ə bölünəndə xal</div>
         </div>
       </div>
-      <div class="section-kicker">Oyunçu Sayı</div>
+      <div class="section-kicker">Oyunçu Sayı & Format</div>
       <div class="grid-3" style="margin-bottom: 12px;">
-        <div class="opt-card selected" data-players="2" onclick="selectPlayers(2, this)"><b>1 vs 1</b></div>
-        <div class="opt-card" data-players="3" onclick="selectPlayers(3, this)"><b>3 Nəfər</b></div>
-        <div class="opt-card" data-players="4" onclick="selectPlayers(4, this)"><b>2 vs 2</b></div>
+        <div class="opt-card selected" data-players="2" onclick="selectPlayers(2, this)">
+          <div style="font-weight:800; font-size:12px;">⚔️ 1 x 1</div>
+          <div style="font-size:9.5px; color:var(--text-muted);">Təkbətək (2 nəfər)</div>
+        </div>
+        <div class="opt-card" data-players="3" onclick="selectPlayers(3, this)">
+          <div style="font-weight:800; font-size:12px;">🔥 Hərə özünə</div>
+          <div style="font-size:9.5px; color:var(--text-muted);">3 nəfər fərdi</div>
+        </div>
+        <div class="opt-card" data-players="4" onclick="selectPlayers(4, this)">
+          <div style="font-weight:800; font-size:12px;">🤝 2 x 2</div>
+          <div style="font-size:9.5px; color:var(--text-muted);">Komanda (4 nəfər)</div>
+        </div>
       </div>
       <button type="button" class="btn btn-gold" onclick="createCustomRoom()">🟢 Masanı Yarat</button>
     </div>
@@ -1332,11 +1376,20 @@
           <div style="font-size:10px; color:var(--text-muted);">Uclar 5-ə bölünəndə xal</div>
         </div>
       </div>
-      <div class="section-kicker">Oyunçu Sayı</div>
+      <div class="section-kicker">Oyunçu Sayı & Format</div>
       <div class="grid-3" style="margin-bottom: 14px;">
-        <div class="opt-card selected" data-players="2" onclick="selectPlayers(2, this)"><b>1 vs 1</b></div>
-        <div class="opt-card" data-players="3" onclick="selectPlayers(3, this)"><b>3 Nəfər</b></div>
-        <div class="opt-card" data-players="4" onclick="selectPlayers(4, this)"><b>2 vs 2</b></div>
+        <div class="opt-card selected" data-players="2" onclick="selectPlayers(2, this)">
+          <div style="font-weight:800; font-size:12px;">⚔️ 1 x 1</div>
+          <div style="font-size:9.5px; color:var(--text-muted);">Təkbətək (2 nəfər)</div>
+        </div>
+        <div class="opt-card" data-players="3" onclick="selectPlayers(3, this)">
+          <div style="font-weight:800; font-size:12px;">🔥 Hərə özünə</div>
+          <div style="font-size:9.5px; color:var(--text-muted);">3 nəfər fərdi</div>
+        </div>
+        <div class="opt-card" data-players="4" onclick="selectPlayers(4, this)">
+          <div style="font-weight:800; font-size:12px;">🤝 2 x 2</div>
+          <div style="font-size:9.5px; color:var(--text-muted);">Komanda (4 nəfər)</div>
+        </div>
       </div>
       <button type="button" class="btn btn-gold" onclick="closeModal('modal-bot-setup'); startBotMatchManually();">🎮 Oyunu Başlat</button>
     </div>
@@ -1549,22 +1602,41 @@
       const SHOP_ITEMS = {
         tiles: [
           { id: 'tile-classic', name: 'Klassik', currency: 'silver', price: 0, cssClass: 'tile-classic', isNew: false },
-          { id: 'tile-vatan', name: 'Vətən 🇦🇿', currency: 'silver', price: 500, cssClass: 'tile-vatan', isNew: true },
-          { id: 'tile-shebeke', name: 'Şəbəkə', currency: 'silver', price: 500, cssClass: 'tile-shebeke', isNew: true },
-          { id: 'tile-neft', name: 'Neft', currency: 'silver', price: 500, cssClass: 'tile-neft', isNew: true },
-          { id: 'tile-shushe', name: 'Şüşə', currency: 'silver', price: 900, cssClass: 'tile-shushe', isNew: true },
-          { id: 'tile-diva', name: 'Diva', currency: 'silver', price: 900, cssClass: 'tile-diva', isNew: true },
-          { id: 'tile-kiber', name: 'Kiber', currency: 'silver', price: 800, cssClass: 'tile-kiber', isNew: true }
+          { id: 'tile-vatan', name: 'Vətən 🇦🇿', currency: 'silver', price: 2500, cssClass: 'tile-vatan', isNew: true },
+          { id: 'tile-shebeke', name: 'Şəki Şəbəkə', currency: 'silver', price: 3500, cssClass: 'tile-shebeke', isNew: true },
+          { id: 'tile-neft', name: 'Qara Qızıl', currency: 'silver', price: 4500, cssClass: 'tile-neft', isNew: true },
+          { id: 'tile-shushe', name: 'Büllur Şüşə', currency: 'silver', price: 6000, cssClass: 'tile-shushe', isNew: true },
+          { id: 'tile-diva', name: 'Məxmər Diva', currency: 'silver', price: 6500, cssClass: 'tile-diva', isNew: true },
+          { id: 'tile-kiber', name: 'Kiber Zümrüd', currency: 'silver', price: 8000, cssClass: 'tile-kiber', isNew: true },
+          { id: 'tile-ottoman', name: 'Osmanlı İpəyi', currency: 'silver', price: 12000, cssClass: 'tile-ottoman', isNew: true, isAntikvar: true },
+          { id: 'tile-ruby', name: 'Şah Yaqutu', currency: 'gold', price: 120, cssClass: 'tile-ruby', isNew: true, isAntikvar: true },
+          { id: 'tile-ivory-antique', name: 'Fil Sümüyü (1890)', currency: 'gold', price: 250, cssClass: 'tile-ivory-antique', isNew: true, isAntikvar: true },
+          { id: 'tile-shah-gold', name: '24K Xalis Qızıl', currency: 'gold', price: 450, cssClass: 'tile-shah-gold', isNew: true, isAntikvar: true },
+          { id: 'tile-diamond', name: 'Brilyant Dəst', currency: 'gold', price: 800, cssClass: 'tile-diamond', isNew: true, isAntikvar: true }
         ],
         tables: [
           { id: 'table-emerald', name: 'Yaşıl Çayxana', currency: 'silver', price: 0, icon: '🟩', css: 'radial-gradient(circle at center, #145338 0%, #092c1d 75%, #051910 100%)', isNew: false },
-          { id: 'table-royal-blue', name: 'Kral Göyü', currency: 'silver', price: 750, icon: '🟦', css: 'radial-gradient(circle at center, #1d4ed8 0%, #0f296e 75%, #061236 100%)', isNew: true },
-          { id: 'table-wood', name: 'Qoz Taxtası', currency: 'silver', price: 1200, icon: '🟫', css: 'radial-gradient(circle at center, #52341d 0%, #2b1a0e 75%, #140b05 100%)', isNew: true }
+          { id: 'table-royal-blue', name: 'Kral Göyü', currency: 'silver', price: 4500, icon: '🟦', css: 'radial-gradient(circle at center, #1d4ed8 0%, #0f296e 75%, #061236 100%)', isNew: true },
+          { id: 'table-wood', name: 'Qoz Taxtası', currency: 'silver', price: 7500, icon: '🟫', css: 'radial-gradient(circle at center, #52341d 0%, #2b1a0e 75%, #140b05 100%)', isNew: true },
+          { id: 'table-carpet', name: 'Qarabağ Xalçası', currency: 'silver', price: 15000, icon: '🟥', css: 'radial-gradient(circle at center, #881337 0%, #4c0519 75%, #1f020a 100%)', isNew: true, isAntikvar: true },
+          { id: 'table-marble', name: 'İçərişəhər Mərməri', currency: 'gold', price: 180, icon: '🏛️', css: 'radial-gradient(circle at center, #334155 0%, #1e293b 75%, #090d16 100%)', isNew: true, isAntikvar: true },
+          { id: 'table-palace', name: 'Şirvanşahlar Sarayı', currency: 'gold', price: 400, icon: '👑', css: 'radial-gradient(circle at center, #78350f 0%, #451a03 75%, #1c0a00 100%)', isNew: true, isAntikvar: true }
         ],
         frames: [
           { id: 'frame-royal', name: 'Qızıl Tac', currency: 'silver', price: 0, icon: '👑', frameClass: 'frame-royal', isNew: false },
-          { id: 'frame-emerald', name: 'Zümrüd', currency: 'silver', price: 600, icon: '💚', frameClass: 'frame-emerald', isNew: true },
-          { id: 'frame-neon', name: 'Kiber Neon', currency: 'silver', price: 950, icon: '💠', frameClass: 'frame-neon', isNew: true }
+          { id: 'frame-emerald', name: 'Zümrüd Halqa', currency: 'silver', price: 3500, icon: '💚', frameClass: 'frame-emerald', isNew: true },
+          { id: 'frame-neon', name: 'Kiber Neon', currency: 'silver', price: 6000, icon: '💠', frameClass: 'frame-neon', isNew: true },
+          { id: 'frame-ruby', name: 'Şah Yaqutu', currency: 'gold', price: 150, icon: '♦️', frameClass: 'frame-ruby', isNew: true, isAntikvar: true },
+          { id: 'frame-imperial', name: 'İmperator Qızılı', currency: 'gold', price: 320, icon: '⚜️', frameClass: 'frame-imperial', isNew: true, isAntikvar: true },
+          { id: 'frame-antikvar', name: 'Qədim Sikkə (XIX əsr)', currency: 'gold', price: 650, icon: '🪙', frameClass: 'frame-antikvar', isNew: true, isAntikvar: true }
+        ],
+        antikvar: [
+          { id: 'ant-samovar', name: 'Tula Mis Samovarı (1885)', currency: 'gold', price: 300, icon: '🫖', isNew: true, isAntikvar: true },
+          { id: 'ant-armudu', name: 'Qızıl İşləməli Armudu', currency: 'gold', price: 220, icon: '🥃', isNew: true, isAntikvar: true },
+          { id: 'ant-tesbeh', name: 'Kəhrəba Təsbeh (33-lük)', currency: 'gold', price: 480, icon: '📿', isNew: true, isAntikvar: true },
+          { id: 'ant-sandiq', name: 'Sədəfli Domino Sandığı', currency: 'gold', price: 750, icon: '🧳', isNew: true, isAntikvar: true },
+          { id: 'ant-xencer', name: 'Gümüş Qədim Xəncər', currency: 'gold', price: 950, icon: '🗡️', isNew: true, isAntikvar: true },
+          { id: 'ant-muhur', name: 'Şah Möhürü (Nadir)', currency: 'gold', price: 1500, icon: '🏺', isNew: true, isAntikvar: true }
         ]
       };
 
@@ -1746,6 +1818,15 @@
         showToast('Aktiv rejim: ' + (state.mode === 'classic' ? 'Klassik 101' : 'Telefon 365 (5-lik)'));
       };
 
+      window.setHomePlayerFormat = function(count, btnEl) {
+        state.playersCount = count;
+        document.querySelectorAll('.home-fmt-btn').forEach(b => {
+          b.className = Number(b.dataset.pcount) === count ? 'btn btn-gold btn-sm home-fmt-btn' : 'btn btn-dark btn-sm home-fmt-btn';
+        });
+        const label = count === 2 ? '⚔️ 1x1 (Təkbətək)' : count === 3 ? '🔥 Hərə özünə (3 Nəfər)' : '🤝 2x2 (Komanda - 4 Nəfər)';
+        showToast('Seçildi: ' + label);
+      };
+
       window.cycleDepositBet = function() {
         const bets = [100, 250, 500, 1000];
         const next = bets[(bets.indexOf(state.bet) + 1) % bets.length];
@@ -1780,13 +1861,15 @@
           btnEl.parentElement.querySelectorAll('button').forEach(b => {
             b.className = 'btn btn-dark btn-sm';
             b.style.width = '100%';
+            b.style.padding = '7px 4px';
           });
           btnEl.className = 'btn btn-gold btn-sm';
           btnEl.style.width = '100%';
+          btnEl.style.padding = '7px 4px';
         }
 
         const items = SHOP_ITEMS[cat] || [];
-        const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : 'frame';
+        const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : cat === 'frames' ? 'frame' : 'antikvar';
         const grid = document.getElementById('shop-visual-grid');
 
         grid.innerHTML = items.map(it => {
@@ -1799,15 +1882,20 @@
             previewHtml = `<div style="font-size:32px; margin:6px 0;">${it.icon}</div>`;
           }
 
+          const priceBadge = it.currency === 'gold'
+            ? `${it.price.toLocaleString('az-AZ')} 💎`
+            : `${it.price.toLocaleString('az-AZ')} 🪙`;
+
           let statusText = equipped ? `<span style="color:var(--emerald); font-weight:800; font-size:11px;">seçilib</span>`
             : owned ? `<span style="color:var(--text-muted); font-size:11px;">sizdə var</span>`
-            : `<span style="color:var(--gold-light); font-weight:800; font-size:11.5px;">${it.price} 🪙</span>`;
+            : `<span style="color:var(--gold-light); font-weight:800; font-size:11.5px;">${priceBadge}</span>`;
 
           return `
             <div class="visual-item-card ${equipped ? 'equipped' : ''}" onclick="handleShopItemClick('${cat}', '${it.id}')">
+              ${it.isAntikvar ? '<span class="badge-antikvar">Antikvar</span>' : ''}
               ${it.isNew ? '<span class="badge-new">Yeni</span>' : ''}
               ${previewHtml}
-              <div style="font-weight:800; font-size:12px;">${it.name}</div>
+              <div style="font-weight:800; font-size:11.5px; line-height:1.2;">${it.name}</div>
               ${statusText}
             </div>
           `;
@@ -1818,7 +1906,7 @@
         const items = SHOP_ITEMS[cat] || [];
         const it = items.find(x => x.id === id);
         if (!it) return;
-        const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : 'frame';
+        const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : cat === 'frames' ? 'frame' : 'antikvar';
 
         if (state.owned.includes(id)) {
           state.equipped[key] = id;
@@ -1827,11 +1915,19 @@
           renderInventoryGrid();
           showToast('✅ Seçildi: ' + it.name);
         } else {
-          if (state.silver < it.price) {
-            showToast('Gümüş kifayət etmir! Kristal mağazasından artıra bilərsən.');
-            return openCrystalShop();
+          if (it.currency === 'gold') {
+            if (state.gold < it.price) {
+              showToast('💎 Kristal kifayət etmir! M10 ilə kristal ala bilərsən.');
+              return openCrystalShop();
+            }
+            state.gold -= it.price;
+          } else {
+            if (state.silver < it.price) {
+              showToast('🪙 Gümüş kifayət etmir! Kristal mağazasından artıra bilərsən.');
+              return openCrystalShop();
+            }
+            state.silver -= it.price;
           }
-          state.silver -= it.price;
           state.owned.push(id);
           state.equipped[key] = id;
           saveAll();
@@ -1842,20 +1938,21 @@
       };
 
       function renderInventoryGrid() {
-        const all = [...SHOP_ITEMS.tiles, ...SHOP_ITEMS.tables, ...SHOP_ITEMS.frames];
+        const all = [...SHOP_ITEMS.tiles, ...SHOP_ITEMS.tables, ...SHOP_ITEMS.frames, ...SHOP_ITEMS.antikvar];
         const mine = all.filter(x => state.owned.includes(x.id));
         const grid = document.getElementById('inventory-visual-grid');
         grid.innerHTML = mine.map(it => {
-          const cat = it.id.startsWith('tile-') ? 'tiles' : it.id.startsWith('table-') ? 'tables' : 'frames';
-          const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : 'frame';
+          const cat = it.id.startsWith('tile-') ? 'tiles' : it.id.startsWith('table-') ? 'tables' : it.id.startsWith('frame-') ? 'frames' : 'antikvar';
+          const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : cat === 'frames' ? 'frame' : 'antikvar';
           const eq = state.equipped[key] === it.id;
           const preview = it.cssClass
             ? `<div class="mini-tile-preview ${it.cssClass}"></div>`
             : `<div style="font-size:30px; margin:6px 0;">${it.icon}</div>`;
           return `
             <div class="visual-item-card ${eq ? 'equipped' : ''}" onclick="handleShopItemClick('${cat}','${it.id}')">
+              ${it.isAntikvar ? '<span class="badge-antikvar">Antikvar</span>' : ''}
               ${preview}
-              <div style="font-weight:800; font-size:12px;">${it.name}</div>
+              <div style="font-weight:800; font-size:11.5px;">${it.name}</div>
               <span style="color:${eq ? 'var(--emerald)' : 'var(--gold)'}; font-size:11px; font-weight:700;">${eq ? 'Aktivdir' : 'İstifadə et'}</span>
             </div>
           `;
@@ -2239,7 +2336,7 @@
 
         state.game = { bazar: deck, playerHand, opponents, board: [], leftEnd: null, rightEnd: null, turn: 0, playerScore: 0 };
 
-        document.getElementById('hud-mode').textContent = `${state.mode === 'telefon' ? 'Telefon 365' : 'Klassik 101'} • ${state.playersCount === 2 ? '1vs1' : state.playersCount === 3 ? '3 Nəfər' : '2vs2'}`;
+        document.getElementById('hud-mode').textContent = `${state.mode === 'telefon' ? 'Telefon 365' : 'Klassik 101'} • ${state.playersCount === 2 ? '⚔️ 1x1' : state.playersCount === 3 ? '🔥 Hərə özünə' : '🤝 2x2 Komanda'}`;
         document.getElementById('sum5-badge').style.display = state.mode === 'telefon' ? 'inline' : 'none';
 
         if (state.mode === 'classic') {
@@ -2277,15 +2374,24 @@
         const g = state.game;
         if (!g) return;
 
-        const oppScoreText = g.opponents.map(o => `${o.name}: ${o.score}`).join(' | ');
-        document.getElementById('hud-score').textContent = `Sən: ${g.playerScore} | ${oppScoreText}`;
+        if (state.playersCount === 4 && g.opponents.length >= 3) {
+          const ourTeamScore = g.playerScore + (g.opponents[1]?.score || 0);
+          const oppTeamScore = (g.opponents[0]?.score || 0) + (g.opponents[2]?.score || 0);
+          document.getElementById('hud-score').textContent = `🤝 Bizim Komanda: ${ourTeamScore} | Rəqib Komanda: ${oppTeamScore}`;
+        } else {
+          const oppScoreText = g.opponents.map(o => `${o.name}: ${o.score}`).join(' | ');
+          document.getElementById('hud-score').textContent = `Sən: ${g.playerScore} | ${oppScoreText}`;
+        }
 
-        document.getElementById('opp-bar').innerHTML = g.opponents.map((o, idx) => `
-          <div class="opp-chip ${g.turn === idx + 1 ? 'turn-active' : ''}">
-            <span>${state.isBotGame ? '🤖' : '👤'} ${o.name}</span>
+        document.getElementById('opp-bar').innerHTML = g.opponents.map((o, idx) => {
+          const isPartner = (state.playersCount === 4 && idx === 1);
+          const roleTag = isPartner ? ' <b style="color:var(--emerald); font-size:10px;">(Ortaq)</b>' : (state.playersCount === 4 ? ' <span style="color:#fca5a5; font-size:10px;">(Rəqib)</span>' : '');
+          return `
+          <div class="opp-chip ${g.turn === idx + 1 ? 'turn-active' : ''}" style="${isPartner ? 'border-color:rgba(16,185,129,0.55);' : ''}">
+            <span>${state.isBotGame ? '🤖' : '👤'} ${o.name}${roleTag}</span>
             <span style="color:var(--gold); font-weight:800;">🁣 ${o.hand.length}</span>
           </div>
-        `).join('');
+        `;}).join('');
 
         document.getElementById('left-end-val').textContent = g.leftEnd !== null ? g.leftEnd : '-';
         document.getElementById('right-end-val').textContent = g.rightEnd !== null ? g.rightEnd : '-';
@@ -2493,14 +2599,18 @@
       function finishRound(winnerIdx) {
         const g = state.game;
         state.stats.played += 1;
-        if (winnerIdx === 0) {
+        const isTeamWin = (state.playersCount === 4 && (winnerIdx === 0 || winnerIdx === 2));
+        if (winnerIdx === 0 || isTeamWin) {
           const prize = Math.round(state.bet * 1.8);
           state.silver += prize;
           state.stats.wins += 1;
           state.stats.rating += 18;
           state.stats.xp += 20;
-          state.history.unshift(`🏆 Qələbə (+${prize} 🪙) • ${state.mode === 'telefon' ? 'Telefon 365' : 'Klassik 101'}`);
-          showToast(`🏆 Qələbə! +${prize} Gümüş və +18 Reytinq!`);
+          const modeLabel = state.playersCount === 4 ? '🤝 2x2 Komanda' : state.playersCount === 3 ? '🔥 Hərə özünə' : '⚔️ 1x1';
+          state.history.unshift(`🏆 Qələbə (+${prize} 🪙) • ${modeLabel}`);
+          showToast(isTeamWin && winnerIdx === 2
+            ? `🤝 Ortağın (${g.opponents[1].name}) əli bitirdi! Komanda Qələbəsi: +${prize} 🪙!`
+            : `🏆 Qələbə! +${prize} Gümüş və +18 Reytinq!`);
         } else {
           state.stats.rating = Math.max(1000, state.stats.rating - 10);
           state.history.unshift(`😔 Məğlubiyyət (-${state.bet} 🪙) • ${g.opponents[winnerIdx - 1].name}`);
