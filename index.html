@@ -858,10 +858,10 @@
   </div>
 </div>
 
-<!-- REAL FIREBASE GOOGLE AUTH -->
+<!-- REAL FIREBASE GOOGLE AUTH (REDIRECT — POPUP BLOKU YOXDUR) -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDS8IITuU-CWBdPI4e4vgb4Wb17tgA_Hck",
@@ -878,6 +878,22 @@
   const auth = getAuth(app);
   const provider = new GoogleAuthProvider();
 
+  getRedirectResult(auth)
+    .then((result) => {
+      if (result && result.user) {
+        const user = result.user;
+        const displayName = user.displayName || user.email || "Oyunçu";
+        window.enterLobby(displayName, user.email, user.photoURL);
+      }
+    })
+    .catch((error) => {
+      const errBox = document.getElementById("auth-error-msg");
+      if (errBox) {
+        errBox.textContent = "Giriş xətası: " + (error.message || "Yenidən yoxlayın");
+        errBox.style.display = "block";
+      }
+    });
+
   onAuthStateChanged(auth, (user) => {
     if (user) {
       const displayName = user.displayName || user.email || "Oyunçu";
@@ -892,14 +908,10 @@
     btn.disabled = true;
 
     try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      const displayName = user.displayName || user.email || "Oyunçu";
-      window.enterLobby(displayName, user.email, user.photoURL);
+      await signInWithRedirect(auth, provider);
     } catch (error) {
       errBox.textContent = "Giriş xətası: " + (error.message || "Yenidən yoxlayın");
       errBox.style.display = "block";
-    } finally {
       btn.disabled = false;
     }
   };
