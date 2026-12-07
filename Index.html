@@ -55,7 +55,7 @@
     display: flex;
   }
 
-  /* 1. ŞAH DOMİNO AUTH / ENTRY SCREEN (EXACT MATCH TO SCREENSHOT) */
+  /* 1. ŞAH DOMİNO GİRİŞ EKRANI */
   #auth-screen {
     background: radial-gradient(circle at 50% 25%, #0e2554 0%, #050b1a 100%);
     justify-content: flex-end;
@@ -141,7 +141,7 @@
   }
   .btn-guest:active { transform: scale(0.97); }
 
-  /* 2. LOBBY SCREEN (AFTER LOGIN) */
+  /* 2. LOBBİ EKRANI */
   #lobby-screen {
     background: radial-gradient(circle at top, #0e2554 0%, #050b1a 100%);
     justify-content: space-between;
@@ -177,14 +177,8 @@
     justify-content: center;
     font-size: 16px;
   }
-  .user-name {
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .user-rank {
-    font-size: 11px;
-    color: var(--gold);
-  }
+  .user-name { font-size: 14px; font-weight: 700; }
+  .user-rank { font-size: 11px; color: var(--gold); }
 
   .logout-btn {
     background: rgba(255,255,255,0.08);
@@ -219,9 +213,9 @@
   }
   .btn-play-main:active { transform: scale(0.96); }
 
-  /* 3. MODE SELECTION MODAL (WHEN CLICKING OYNA) */
+  /* 3. REJİM SEÇİMİ EKRANI */
   #setup-screen {
-    background: rgba(5, 10, 24, 0.9);
+    background: rgba(5, 10, 24, 0.92);
     backdrop-filter: blur(8px);
     z-index: 25;
   }
@@ -232,7 +226,7 @@
     border-radius: 22px;
     padding: 24px 20px;
     width: 100%;
-    max-width: 380px;
+    max-width: 390px;
     box-shadow: 0 20px 50px rgba(0,0,0,0.75);
   }
 
@@ -256,7 +250,6 @@
   }
 
   .option-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .option-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
   .opt-btn {
     background: #081229;
@@ -272,7 +265,7 @@
     background: rgba(245, 185, 66, 0.16);
     color: var(--gold-bright);
   }
-  .opt-btn strong { display: block; font-size: 16px; margin-bottom: 2px; }
+  .opt-btn strong { display: block; font-size: 15px; margin-bottom: 2px; }
   .opt-btn small { font-size: 11px; color: #94a3b8; display: block; }
   .opt-btn.selected small { color: #fde68a; }
 
@@ -287,7 +280,122 @@
     box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
   }
 
-  /* 4. GAME TABLE SCREEN */
+  /* 4. OTAQ GÖZLƏMƏ EKRANI (HUSEYN RZAYEV MASASI) */
+  #room-screen {
+    background: radial-gradient(circle at 50% 25%, #0e2554 0%, #050b1a 100%);
+    z-index: 26;
+  }
+
+  .room-card {
+    width: 100%;
+    max-width: 380px;
+    background: rgba(16, 33, 71, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 26px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  .room-hourglass { font-size: 38px; margin-bottom: 8px; }
+  .room-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .room-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    margin: 6px 0 14px;
+    line-height: 1.4;
+  }
+
+  .room-code-box {
+    border: 1.5px dashed rgba(245, 185, 66, 0.55);
+    background: rgba(5, 11, 26, 0.65);
+    border-radius: 14px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fde047;
+    margin-bottom: 12px;
+  }
+
+  .invite-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .invite-btn {
+    background: rgba(30, 58, 118, 0.85);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #fff;
+    padding: 10px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .room-players-label {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 800;
+    color: #60a5fa;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .room-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+  .slot-row {
+    background: rgba(8, 18, 41, 0.85);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .slot-status.ready { color: #34d399; font-weight: 700; font-size: 12px; }
+  .slot-status.empty { color: #94a3b8; font-size: 12px; }
+
+  .btn-bot-start {
+    width: 100%;
+    background: linear-gradient(135deg, #facc15, #eab308);
+    color: #060d1f;
+    border: none;
+    padding: 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    margin-bottom: 10px;
+    box-shadow: 0 8px 20px rgba(234, 179, 8, 0.3);
+  }
+  .btn-close-room {
+    width: 100%;
+    background: rgba(127, 29, 29, 0.45);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+    padding: 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* 5. AKTİV OYUN MASASI */
   #game-screen {
     padding: 0;
     background: radial-gradient(circle at center, var(--felt) 0%, var(--felt-dark) 100%);
@@ -342,13 +450,13 @@
     border-radius: 8px;
     padding: 3px 7px;
     text-align: center;
-    min-width: 54px;
+    min-width: 52px;
   }
   .score-pill.active-turn {
     border-color: #fde047;
     box-shadow: 0 0 8px rgba(253, 224, 71, 0.4);
   }
-  .score-pill .name { font-size: 10px; color: #cbd5e1; font-weight: 600; }
+  .score-pill .name { font-size: 10px; color: #cbd5e1; font-weight: 600; white-space: nowrap; }
   .score-pill .pts { font-size: 14px; font-weight: 900; color: #fde047; }
 
   .opponents-row {
@@ -392,7 +500,6 @@
     max-width: 94%;
   }
 
-  /* 4-WAY SPINNER CROSS BOARD */
   .board-wrapper {
     flex: 1;
     width: 100%;
@@ -411,38 +518,11 @@
     padding: 10px;
   }
 
-  .branch-left {
-    display: flex;
-    flex-direction: row-reverse;
-    align-items: center;
-    gap: 2px;
-  }
-  .branch-right {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 2px;
-  }
-  .spinner-column {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    margin: 0 2px;
-  }
-  .branch-top {
-    display: flex;
-    flex-direction: column-reverse;
-    align-items: center;
-    gap: 2px;
-  }
-  .branch-bottom {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
+  .branch-left { display: flex; flex-direction: row-reverse; align-items: center; gap: 2px; }
+  .branch-right { display: flex; flex-direction: row; align-items: center; gap: 2px; }
+  .spinner-column { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin: 0 2px; }
+  .branch-top { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+  .branch-bottom { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 
   .drop-zone {
     width: 34px;
@@ -494,7 +574,6 @@
   .pip.p1, .pip.p4 { background: var(--pip-red); }
   .pip.p6, .pip.p3 { background: var(--pip-blue); }
 
-  /* BOTTOM PLAYER HAND */
   .bottom-panel {
     width: 100%;
     background: rgba(15, 23, 42, 0.95);
@@ -567,7 +646,6 @@
   }
   .hand-tile.disabled { opacity: 0.5; }
 
-  /* MODAL */
   .modal-overlay {
     position: fixed;
     inset: 0;
@@ -609,14 +687,14 @@
 </head>
 <body>
 
-<!-- 1. ŞAH DOMİNO GİRİŞ EKRANI (EKRAN ŞƏKLİ İLƏ EYNİ) -->
+<!-- 1. GİRİŞ EKRANI -->
 <div id="auth-screen" class="screen active">
   <div class="auth-card">
     <div class="crown-icon">👑</div>
     <div class="brand-title">ŞAH DOMİNO</div>
     <div class="brand-sub">Bakı Çayxana Klubu &bull; Canlı Masalar, Mövsüm Yolu &amp; Dostlar</div>
 
-    <button class="btn-google" onclick="enterLobby('Google Oyunçu')">
+    <button class="btn-google" onclick="enterLobby('Huseyn Rzayev')">
       <svg class="g-logo" viewBox="0 0 48 48">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
         <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -632,13 +710,13 @@
   </div>
 </div>
 
-<!-- 2. LOBBİ EKRANI (OYNA DÜYMƏSİ İLƏ) -->
+<!-- 2. LOBBİ EKRANI -->
 <div id="lobby-screen" class="screen">
   <div class="lobby-header">
     <div class="user-badge">
-      <div class="user-avatar" id="user-avatar">Q</div>
+      <div class="user-avatar" id="user-avatar">H</div>
       <div>
-        <div class="user-name" id="user-display-name">Qonaq Oyunçu</div>
+        <div class="user-name" id="user-display-name">Huseyn Rzayev</div>
         <div class="user-rank">Bakı Çayxana Klubu</div>
       </div>
     </div>
@@ -655,10 +733,10 @@
   <div style="height: 10px;"></div>
 </div>
 
-<!-- 3. OYNA BASILANDA AÇILAN REJİM SEÇİMİ -->
+<!-- 3. MASA REJİMİ SEÇİMİ (1x1, 2x2, 3 NƏFƏR HƏRƏ ÖZÜNƏ, 4 NƏFƏR HƏRƏ ÖZÜNƏ) -->
 <div id="setup-screen" class="screen">
   <div class="setup-card">
-    <div class="setup-title">Oyun Rejimini Seçin</div>
+    <div class="setup-title">Masa Rejimini Seçin</div>
 
     <div class="option-group">
       <span class="option-label">1. Oyun Növü</span>
@@ -675,31 +753,57 @@
     </div>
 
     <div class="option-group">
-      <span class="option-label">2. Oyunçu Rejimi</span>
-      <div class="option-grid-3">
+      <span class="option-label">2. Oyunçu Sayı və Rejim</span>
+      <div class="option-grid-2">
         <div class="opt-btn selected" id="opt-mode-1v1" onclick="selectPlayerMode('1v1')">
           <strong>1 x 1</strong>
-          <small>2 Nəfər</small>
+          <small>2 Nəfər (Tək-tək)</small>
         </div>
         <div class="opt-btn" id="opt-mode-2v2" onclick="selectPlayerMode('2v2')">
           <strong>2 x 2</strong>
-          <small>Komanda</small>
+          <small>4 Nəfər (Komanda)</small>
+        </div>
+        <div class="opt-btn" id="opt-mode-ffa3" onclick="selectPlayerMode('ffa3')">
+          <strong>3 Nəfər</strong>
+          <small>Hərə özünə (Komandasız)</small>
         </div>
         <div class="opt-btn" id="opt-mode-ffa4" onclick="selectPlayerMode('ffa4')">
           <strong>4 Nəfər</strong>
-          <small>Hərə özünə</small>
+          <small>Hərə özünə (Komandasız)</small>
         </div>
       </div>
     </div>
 
     <div class="setup-actions">
       <button class="btn-cancel" onclick="closeSetup()">Geri</button>
-      <button class="btn-start" onclick="startGame()">BAŞLA</button>
+      <button class="btn-start" onclick="openRoom()">MASA AÇ</button>
     </div>
   </div>
 </div>
 
-<!-- 4. AKTİV OYUN MASASI -->
+<!-- 4. OTAQ GÖZLƏMƏ EKRANI -->
+<div id="room-screen" class="screen">
+  <div class="room-card">
+    <div class="room-hourglass">⏳</div>
+    <div class="room-title" id="room-host-title">HUSEYN RZAYEV MASASI</div>
+    <div class="room-sub">Masanız "Açıq oyunlar" siyahısında hamıya görünür. Oyunçu qoşulması gözlənilir...</div>
+
+    <div class="room-code-box" id="room-code-text">Otaq: #BD-3630 (Açıq masa)</div>
+
+    <div class="invite-row">
+      <button class="invite-btn" id="copy-invite-btn" onclick="copyInvite()">📋 Dəvəti Kopyala</button>
+      <button class="invite-btn" onclick="shareWhatsApp()">📲 WhatsApp-da Göndər</button>
+    </div>
+
+    <div class="room-players-label" id="room-players-count">MASADAKI OYUNÇULAR (1/2)</div>
+    <div class="room-slots" id="room-slots"></div>
+
+    <button class="btn-bot-start" onclick="startGame()">🤖 Gözləmək istəmirəm • Botla Başla</button>
+    <button class="btn-close-room" onclick="closeRoom()">✕ Masanı Bağla və Çıx</button>
+  </div>
+</div>
+
+<!-- 5. AKTİV OYUN MASASI -->
 <div id="game-screen" class="screen">
   <div class="top-bar">
     <button class="menu-mini-btn" onclick="returnToLobby()">Lobbİ</button>
@@ -728,7 +832,7 @@
   </div>
 </div>
 
-<!-- 5. ƏL / OYUN SONU PƏNCƏRƏSİ -->
+<!-- 6. ƏL / OYUN SONU PƏNCƏRƏSİ -->
 <div class="modal-overlay" id="round-modal">
   <div class="modal-box">
     <h2 id="modal-title">Əl Bitdi!</h2>
@@ -751,8 +855,9 @@ const PIP_MAP = {
 
 let config = {
   targetScore: 365,
-  playerMode: '1v1',
-  userName: 'Sən'
+  playerMode: '1v1', // '1v1', '2v2', 'ffa3', 'ffa4'
+  userName: 'Huseyn Rzayev',
+  roomCode: '#BD-3630'
 };
 
 let state = {
@@ -775,7 +880,7 @@ let state = {
 };
 
 function enterLobby(name) {
-  config.userName = name === 'Qonaq Oyunçu' ? 'Sən' : name;
+  config.userName = name;
   document.getElementById('user-display-name').textContent = name;
   document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
   document.getElementById('auth-screen').classList.remove('active');
@@ -798,19 +903,77 @@ function selectGameType(type) {
 
 function selectPlayerMode(mode) {
   config.playerMode = mode;
-  document.getElementById('opt-mode-1v1').classList.toggle('selected', mode === '1v1');
-  document.getElementById('opt-mode-2v2').classList.toggle('selected', mode === '2v2');
-  document.getElementById('opt-mode-ffa4').classList.toggle('selected', mode === 'ffa4');
+  ['1v1', '2v2', 'ffa3', 'ffa4'].forEach(m => {
+    document.getElementById('opt-mode-' + m).classList.toggle('selected', mode === m);
+  });
+}
+
+function openRoom() {
+  document.getElementById('setup-screen').classList.remove('active');
+  document.getElementById('lobby-screen').classList.remove('active');
+  document.getElementById('room-screen').classList.add('active');
+
+  const rnd = Math.floor(1000 + Math.random() * 9000);
+  config.roomCode = `#BD-${rnd}`;
+  document.getElementById('room-host-title').textContent = `${config.userName.toUpperCase()} MASASI`;
+  document.getElementById('room-code-text').textContent = `Otaq: ${config.roomCode} (Açıq masa)`;
+
+  const totalSlots = config.playerMode === '1v1' ? 2 : (config.playerMode === 'ffa3' ? 3 : 4);
+  const modeDesc = config.playerMode === '1v1' ? '1x1'
+    : config.playerMode === '2v2' ? '2x2 Komanda'
+    : config.playerMode === 'ffa3' ? '3 Nəfər (Hərə özünə)'
+    : '4 Nəfər (Hərə özünə)';
+
+  document.getElementById('room-players-count').textContent = `MASADAKI OYUNÇULAR (1/${totalSlots}) • ${config.targetScore} | ${modeDesc}`;
+
+  const slotsDiv = document.getElementById('room-slots');
+  slotsDiv.innerHTML = `
+    <div class="slot-row">
+      <span>🟢 ${config.userName} (Sən)</span>
+      <span class="slot-status ready">Hazırdır</span>
+    </div>
+  `;
+  for (let i = 2; i <= totalSlots; i++) {
+    const label = config.playerMode === '2v2'
+      ? (i === 3 ? '⏳ Tərəfdaş gözlənilir...' : `⏳ Rəqib ${i === 2 ? 1 : 2} gözlənilir...`)
+      : `⏳ Oyunçu ${i} gözlənilir...`;
+    slotsDiv.innerHTML += `
+      <div class="slot-row">
+        <span>${label}</span>
+        <span class="slot-status empty">Boş</span>
+      </div>
+    `;
+  }
+}
+
+function closeRoom() {
+  document.getElementById('room-screen').classList.remove('active');
+  document.getElementById('lobby-screen').classList.add('active');
+}
+
+function copyInvite() {
+  const txt = `Şah Domino masasına qoşul! Otaq kodu: ${config.roomCode}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  const btn = document.getElementById('copy-invite-btn');
+  btn.textContent = '✅ Kopyalandı';
+  setTimeout(() => { btn.textContent = '📋 Dəvəti Kopyala'; }, 1500);
+}
+
+function shareWhatsApp() {
+  const txt = encodeURIComponent(`Şah Domino masasına qoşul! Otaq kodu: ${config.roomCode} — https://husu2211.github.io`);
+  window.open(`https://wa.me/?text=${txt}`, '_blank');
 }
 
 function returnToLobby() {
   document.getElementById('round-modal').classList.remove('active');
   document.getElementById('game-screen').classList.remove('active');
+  document.getElementById('room-screen').classList.remove('active');
   document.getElementById('setup-screen').classList.remove('active');
   document.getElementById('lobby-screen').classList.add('active');
 }
 
 function startGame() {
+  document.getElementById('room-screen').classList.remove('active');
   document.getElementById('setup-screen').classList.remove('active');
   document.getElementById('lobby-screen').classList.remove('active');
   document.getElementById('game-screen').classList.add('active');
@@ -829,7 +992,16 @@ function startGame() {
       { id: 3, name: 'Rəqib 2', isHuman: false, team: 'B', hand: [] }
     ];
     state.scores = { A: 0, B: 0 };
+  } else if (config.playerMode === 'ffa3') {
+    // 3 nəfər: hərə özünə, komanda yoxdur!
+    state.players = [
+      { id: 0, name: 'Sən', isHuman: true, team: '0', hand: [] },
+      { id: 1, name: 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
+      { id: 2, name: 'Oyunçu 3', isHuman: false, team: '2', hand: [] }
+    ];
+    state.scores = { 0: 0, 1: 0, 2: 0 };
   } else {
+    // 4 nəfər: hərə özünə, komanda yoxdur!
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: '0', hand: [] },
       { id: 1, name: 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
@@ -839,7 +1011,10 @@ function startGame() {
     state.scores = { 0: 0, 1: 0, 2: 0, 3: 0 };
   }
 
-  const modeLabel = config.playerMode === '1v1' ? '1x1' : (config.playerMode === '2v2' ? '2x2' : '4 Nəfər');
+  const modeLabel = config.playerMode === '1v1' ? '1x1'
+    : config.playerMode === '2v2' ? '2x2'
+    : config.playerMode === 'ffa3' ? '3 Nəfər'
+    : '4 Nəfər';
   document.getElementById('game-badge').textContent = `${config.targetScore} | ${modeLabel}`;
 
   state.matchOver = false;
@@ -881,7 +1056,7 @@ function startRound() {
   state.roundOver = false;
   state.isFirstMoveOfRound = true;
 
-  // 365 starts with 3-2, 101 starts with 1-1
+  // 365 -> 3-2 başlayır, 101 -> 1-1 başlayır
   state.requiredFirstTile = config.targetScore === 365 ? [3, 2] : [1, 1];
 
   let deck = shuffle(createFullDeck());
