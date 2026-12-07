@@ -48,13 +48,13 @@
       width: 100%;
       max-width: 540px;
       margin: 0 auto;
-      padding: 14px;
-      animation: fadeIn 0.25s ease;
+      padding: 12px;
+      animation: fadeIn 0.22s ease;
     }
     .screen.active { display: flex; }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -93,17 +93,17 @@
     /* Buttons */
     .btn {
       width: 100%;
-      padding: 14px 18px;
+      padding: 13px 16px;
       border-radius: 14px;
       border: none;
       font-family: inherit;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
     .btn:active { transform: scale(0.97); }
@@ -111,6 +111,11 @@
       background: linear-gradient(135deg, #f3cb63 0%, #d49d27 100%);
       color: #140e02;
       box-shadow: 0 6px 20px rgba(212, 157, 39, 0.35);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
     }
     .btn-google {
       background: #ffffff;
@@ -128,8 +133,8 @@
       border: 1px solid rgba(239, 68, 68, 0.4);
     }
     .btn-sm {
-      padding: 9px 12px;
-      font-size: 13px;
+      padding: 8px 12px;
+      font-size: 12.5px;
       border-radius: 10px;
       width: auto;
     }
@@ -143,7 +148,7 @@
       border: 1px solid var(--border-gold);
       border-radius: 16px;
       padding: 10px 14px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .user-info {
       display: flex;
@@ -209,8 +214,14 @@
       background: var(--bg-card);
       border: 1px solid var(--border-gold);
       border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 12px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .panel-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
     }
     .panel-label {
       font-size: 11px;
@@ -218,7 +229,6 @@
       letter-spacing: 0.8px;
       color: var(--gold);
       text-transform: uppercase;
-      margin-bottom: 10px;
     }
 
     .grid-2 {
@@ -236,7 +246,7 @@
       background: rgba(6, 20, 14, 0.65);
       border: 1.5px solid rgba(255,255,255,0.08);
       border-radius: 13px;
-      padding: 11px 8px;
+      padding: 10px 7px;
       text-align: center;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -247,13 +257,64 @@
       box-shadow: 0 0 15px rgba(229, 184, 75, 0.15);
     }
     .opt-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       margin-bottom: 2px;
     }
     .opt-sub {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--text-muted);
+    }
+
+    /* Live Rooms Hall List */
+    .rooms-hall-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 230px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(5, 18, 12, 0.8);
+      border: 1px solid rgba(229, 184, 75, 0.22);
+      border-radius: 13px;
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .room-row-title {
+      font-weight: 800;
+      font-size: 13.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .room-row-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .badge-lock {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-open {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
     }
 
     .ad-banner {
@@ -261,9 +322,9 @@
       background: rgba(12, 36, 25, 0.9);
       border: 1px dashed var(--border-gold);
       border-radius: 12px;
-      padding: 10px;
+      padding: 9px;
       text-align: center;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--gold-light);
       cursor: pointer;
     }
@@ -281,19 +342,19 @@
       background: #05110c;
       border: 1.5px dashed var(--gold);
       border-radius: 14px;
-      padding: 14px;
-      margin: 14px 0;
+      padding: 12px;
+      margin: 12px 0;
       font-family: monospace;
-      font-size: 24px;
+      font-size: 20px;
       font-weight: 900;
-      letter-spacing: 3px;
+      letter-spacing: 2px;
       color: var(--gold-light);
     }
     .seats-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin: 16px 0;
+      margin: 14px 0;
       text-align: left;
     }
     .seat-item {
@@ -361,7 +422,7 @@
       box-shadow: 0 0 12px rgba(229, 184, 75, 0.45);
     }
 
-    /* Board Chain Area - Horizontal Scrollable & Clean */
+    /* Board Chain Area */
     .board-wrapper {
       flex: 1;
       display: flex;
@@ -405,7 +466,7 @@
       min-height: 76px;
     }
 
-    /* Domino Tiles CSS (Real Dotted Aesthetics) */
+    /* Domino Tiles CSS */
     .domino-tile {
       border-radius: 7px;
       display: inline-flex;
@@ -414,13 +475,11 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease;
       flex-shrink: 0;
     }
-    /* Tile Themes */
     .tile-classic { background: linear-gradient(145deg, #ffffff, #e6e2d6); color: #111827; border: 1.5px solid #cbd5e1; }
     .tile-gold { background: linear-gradient(145deg, #fff3c4, #e5b84b); color: #1f1402; border: 1.5px solid #b8860b; }
     .tile-obsidian { background: linear-gradient(145deg, #27272a, #09090b); color: #facc15; border: 1.5px solid #eab308; }
     .tile-neon { background: linear-gradient(145deg, #06282d, #041518); color: #2dd4bf; border: 1.5px solid #14b8a6; }
 
-    /* Horizontal Tile (on board non-double) */
     .domino-tile.horizontal {
       width: 68px;
       height: 34px;
@@ -434,7 +493,6 @@
       align-self: center;
     }
 
-    /* Vertical Tile (in hand or double on board) */
     .domino-tile.vertical {
       width: 34px;
       height: 68px;
@@ -448,7 +506,6 @@
       align-self: center;
     }
 
-    /* Hand Tile sizing */
     .hand-area .domino-tile.vertical {
       width: 42px;
       height: 82px;
@@ -657,7 +714,7 @@
     <div class="login-box">
       <div class="crown-logo">👑</div>
       <div class="brand-title">ŞAH DOMİNO</div>
-      <div class="brand-sub">Bakı Çayxana Klubu • Onlayn & Dostlarla Oyun</div>
+      <div class="brand-sub">Bakı Çayxana Klubu • Canlı Masalar & Dostlarla Oyun</div>
 
       <button class="btn btn-google" onclick="loginWithGoogle()">
         <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
@@ -670,7 +727,7 @@
     </div>
   </div>
 
-  <!-- 2. MAIN MENU SCREEN -->
+  <!-- 2. MAIN MENU & LIVE ROOMS HALL SCREEN -->
   <div id="screen-menu" class="screen">
     <div class="top-bar">
       <div class="user-info">
@@ -687,64 +744,37 @@
       </div>
     </div>
 
+    <!-- QUICK MATCHMAKING & CREATE ROOM BUTTONS -->
+    <div class="grid-2" style="margin-bottom: 10px;">
+      <button class="btn btn-gold" onclick="quickRandomMatch()">
+        ⚡ Tez Qoşul (Random)
+      </button>
+      <button class="btn btn-emerald" onclick="openModal('modal-create-room')">
+        ➕ Yeni Masa Yarat
+      </button>
+    </div>
+
+    <!-- LIVE ROOMS HALL (ALL CREATED ROOMS VISIBLE HERE) -->
     <div class="panel">
-      <div class="panel-label">1. OYUN REJİMİ & NÖVÜ</div>
-      <div class="grid-2" style="margin-bottom: 8px;">
-        <div class="opt-card selected" data-mode="classic" onclick="selectMode('classic', this)">
-          <div class="opt-title">Klassik 101</div>
-          <div class="opt-sub">Ənənəvi Bakı üsulu</div>
-        </div>
-        <div class="opt-card" data-mode="telefon" onclick="selectMode('telefon', this)">
-          <div class="opt-title">Telefon (5-lik)</div>
-          <div class="opt-sub">Uclar 5-ə bölünəndə xal</div>
-        </div>
+      <div class="panel-header-row">
+        <div class="panel-label">🏛️ CANLI MASALAR ZALI (<span id="active-rooms-count">0</span>)</div>
+        <span style="font-size:11px; color:var(--emerald); font-weight:700;">● Canlı yenilənir</span>
       </div>
-      <div class="grid-3">
-        <div class="opt-card selected" data-players="2" onclick="selectPlayers(2, this)">
-          <div class="opt-title">1 vs 1</div>
-          <div class="opt-sub">2 nəfər</div>
-        </div>
-        <div class="opt-card" data-players="3" onclick="selectPlayers(3, this)">
-          <div class="opt-title">3 Nəfər</div>
-          <div class="opt-sub">Hərəsi özünə</div>
-        </div>
-        <div class="opt-card" data-players="4" onclick="selectPlayers(4, this)">
-          <div class="opt-title">2 vs 2</div>
-          <div class="opt-sub">Komanda</div>
+      <div class="rooms-hall-list" id="rooms-hall-list">
+        <div style="text-align:center; color:var(--text-muted); font-size:12.5px; padding:18px 8px;">
+          Hazırda aktiv masa yoxdur. <b>"Yeni Masa Yarat"</b> düyməsinə basıb ilk masanı sən aç!
         </div>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-label">2. MASA MƏRCİ (KRİSTAL)</div>
-      <div class="grid-3">
-        <div class="opt-card selected" data-bet="50" onclick="selectBet(50, this)">
-          <div class="opt-title">💎 50</div>
-          <div class="opt-sub">Qazanc: 90</div>
-        </div>
-        <div class="opt-card" data-bet="250" onclick="selectBet(250, this)">
-          <div class="opt-title">💎 250</div>
-          <div class="opt-sub">Qazanc: 450</div>
-        </div>
-        <div class="opt-card" data-bet="1000" onclick="selectBet(1000, this)">
-          <div class="opt-title">💎 1.000</div>
-          <div class="opt-sub">Qazanc: 1.800</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Real Multiplayer Lobby Button (No Auto-Bot!) -->
-    <button class="btn btn-gold" style="margin-bottom: 10px;" onclick="enterWaitingLobby('public')">
-      🟢 CANLI MASAYA QOŞUL (Gözləmə Otağı)
-    </button>
-
+    <!-- EXTRA ACTIONS -->
     <div class="grid-2" style="margin-bottom: 8px;">
       <button class="btn btn-dark" onclick="openModal('modal-tournaments')">🏆 Turnirlər (8 Nəfər)</button>
-      <button class="btn btn-dark" onclick="openModal('modal-friends')">👥 Dostlar & Masa</button>
+      <button class="btn btn-dark" onclick="openShop('tiles')">🛍️ Mağaza (Daş, Əl, Masa)</button>
     </div>
 
     <div class="grid-2" style="margin-bottom: 10px;">
-      <button class="btn btn-dark" onclick="openShop('tiles')">🛍️ Mağaza (Daş, Əl, Masa)</button>
+      <button class="btn btn-dark" onclick="startBotDirectFromMenu()">🤖 Botla Məşq Et</button>
       <button class="btn btn-dark" id="btn-noads" onclick="buyNoAds()">🚫 Reklamsız (10 AZN)</button>
     </div>
 
@@ -756,28 +786,28 @@
   <!-- 3. WAITING LOBBY SCREEN (Real Players Only - Bot Only If Requested) -->
   <div id="screen-lobby" class="screen">
     <div class="lobby-box">
-      <div style="font-size: 38px; margin-bottom: 6px;">⏳</div>
-      <div class="brand-title" style="font-size: 22px;">GÖZLƏMƏ MASASI</div>
+      <div style="font-size: 36px; margin-bottom: 4px;">⏳</div>
+      <div class="brand-title" style="font-size: 21px;" id="lobby-room-title">GÖZLƏMƏ MASASI</div>
       <div class="brand-sub" id="lobby-subtitle" style="margin-bottom: 8px;">
-        Real oyunçu və ya dostunuzun qoşulması gözlənilir...
+        Masanız Canlı Masalar Zalında hamıya görünür. Oyunçu qoşulması gözlənilir...
       </div>
 
-      <div class="room-code-display" id="lobby-room-code">BD-4829</div>
+      <div class="room-code-display" id="lobby-room-code">Otaq: #BD-4829</div>
 
-      <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 14px;">
-        <button class="btn btn-dark btn-sm" onclick="copyRoomInvite()">📋 Kodu / Linki Kopyala</button>
+      <div style="display: flex; gap: 8px; justify-content: center; margin-bottom: 12px;">
+        <button class="btn btn-dark btn-sm" onclick="copyRoomInvite()">📋 Dəvəti Kopyala</button>
         <button class="btn btn-dark btn-sm" onclick="shareWhatsApp()">📲 WhatsApp-da Göndər</button>
       </div>
 
       <div class="panel-label" style="text-align: left;">MASADAKI OYUNÇULAR (<span id="lobby-count">1/2</span>)</div>
       <div class="seats-list" id="lobby-seats"></div>
 
-      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
         <button class="btn btn-dark" onclick="startBotMatchManually()">
-          🤖 Gözləmək istəmirəm • Botla Məşq Et
+          🤖 Gözləmək istəmirəm • Botla Başla
         </button>
         <button class="btn btn-danger" onclick="leaveLobby()">
-          ✖ Masadan Çıx
+          ✖ Masanı Bağla və Çıx
         </button>
       </div>
     </div>
@@ -820,6 +850,89 @@
     </div>
   </div>
 
+  <!-- MODAL: CREATE CUSTOM ROOM (Ad + İxtiyari Şifrə + Rejim + Mərc) -->
+  <div id="modal-create-room" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">➕ YENİ MASA YARAT</div>
+        <button class="close-btn" onclick="closeModal('modal-create-room')">✕</button>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <div class="panel-label" style="margin-bottom: 5px;">Masanın Adı (Hamıya Görünəcək)</div>
+        <input type="text" id="create-room-name" class="input-field" placeholder="Məs: Gülşən, Bakı Gecələri..." maxlength="24">
+      </div>
+
+      <div style="margin-bottom: 12px;">
+        <div class="panel-label" style="margin-bottom: 5px;">Otaq Şifrəsi (İstəyə bağlı — boş qoysan hamı girər)</div>
+        <input type="text" id="create-room-pass" class="input-field" placeholder="Şifrə istəmirsənsə boş burax..." maxlength="12">
+      </div>
+
+      <div class="panel-label" style="margin-bottom: 6px;">Oyun Rejimi</div>
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <div class="opt-card selected" data-mode="classic" onclick="selectMode('classic', this)">
+          <div class="opt-title">Klassik 101</div>
+          <div class="opt-sub">Ənənəvi Bakı üsulu</div>
+        </div>
+        <div class="opt-card" data-mode="telefon" onclick="selectMode('telefon', this)">
+          <div class="opt-title">Telefon (5-lik)</div>
+          <div class="opt-sub">Uclar 5-ə bölünəndə xal</div>
+        </div>
+      </div>
+
+      <div class="panel-label" style="margin-bottom: 6px;">Oyunçu Sayı</div>
+      <div class="grid-3" style="margin-bottom: 10px;">
+        <div class="opt-card selected" data-players="2" onclick="selectPlayers(2, this)">
+          <div class="opt-title">1 vs 1</div>
+          <div class="opt-sub">2 nəfər</div>
+        </div>
+        <div class="opt-card" data-players="3" onclick="selectPlayers(3, this)">
+          <div class="opt-title">3 Nəfər</div>
+          <div class="opt-sub">Hərəsi özünə</div>
+        </div>
+        <div class="opt-card" data-players="4" onclick="selectPlayers(4, this)">
+          <div class="opt-title">2 vs 2</div>
+          <div class="opt-sub">Komanda</div>
+        </div>
+      </div>
+
+      <div class="panel-label" style="margin-bottom: 6px;">Masa Mərci (Kristal)</div>
+      <div class="grid-3" style="margin-bottom: 14px;">
+        <div class="opt-card selected" data-bet="50" onclick="selectBet(50, this)">
+          <div class="opt-title">💎 50</div>
+          <div class="opt-sub">Qazanc: 90</div>
+        </div>
+        <div class="opt-card" data-bet="250" onclick="selectBet(250, this)">
+          <div class="opt-title">💎 250</div>
+          <div class="opt-sub">Qazanc: 450</div>
+        </div>
+        <div class="opt-card" data-bet="1000" onclick="selectBet(1000, this)">
+          <div class="opt-title">💎 1.000</div>
+          <div class="opt-sub">Qazanc: 1.800</div>
+        </div>
+      </div>
+
+      <button class="btn btn-gold" onclick="createCustomRoom()">
+        🟢 Masanı Yarat və Gözləmə Otağına Keç
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: ENTER PASSWORD FOR LOCKED ROOM -->
+  <div id="modal-room-pass" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🔒 ŞİFRƏLİ MASA</div>
+        <button class="close-btn" onclick="closeModal('modal-room-pass')">✕</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;" id="pass-modal-desc">
+        Bu masaya qoşulmaq üçün şifrəni daxil edin:
+      </p>
+      <input type="text" id="enter-room-pass-input" class="input-field" placeholder="Otağın şifrəsi..." style="margin-bottom:12px;">
+      <button class="btn btn-gold" onclick="confirmLockedRoomJoin()">Masaya Qoşul</button>
+    </div>
+  </div>
+
   <!-- MODAL: FULL SHOP (Daşlar, Əllər, Masa Örtükləri, Kristal & Təhlükəsiz Promokod) -->
   <div id="modal-shop" class="modal-backdrop">
     <div class="modal-card">
@@ -839,29 +952,6 @@
     </div>
   </div>
 
-  <!-- MODAL: FRIENDS & PRIVATE ROOM -->
-  <div id="modal-friends" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-header">
-        <div class="modal-title">👥 DOSTLAR & ÖZƏL MASA</div>
-        <button class="close-btn" onclick="closeModal('modal-friends')">✕</button>
-      </div>
-      <div class="panel">
-        <div class="panel-label">Özəl Masa Yarat (Dostunu Dəvət Et)</div>
-        <button class="btn btn-gold" onclick="closeModal('modal-friends'); enterWaitingLobby('private');">
-          ➕ Özəl Masa Aç və Kod Al
-        </button>
-      </div>
-      <div class="panel" style="margin-bottom:0;">
-        <div class="panel-label">Otaq Kodu ilə Masaya Qoşul</div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="join-code-input" class="input-field" placeholder="Məs: BD-4829" style="text-transform:uppercase;">
-          <button class="btn btn-gold btn-sm" onclick="joinRoomByCode()">Qoşul</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: TOURNAMENTS -->
   <div id="modal-tournaments" class="modal-backdrop">
     <div class="modal-card">
@@ -874,14 +964,14 @@
           <div style="font-weight:800; font-size:14px;">🥈 Gümüş Çayxana Kuboku</div>
           <div style="font-size:11.5px; color:var(--text-muted);">Giriş: 💎 100 • Mükafat: 💎 650</div>
         </div>
-        <button class="btn btn-gold btn-sm" onclick="closeModal('modal-tournaments'); enterWaitingLobby('tournament');">Qoşul</button>
+        <button class="btn btn-gold btn-sm" onclick="closeModal('modal-tournaments'); quickCreateTournamentRoom('Gümüş Turnir Masası', 100);">Qoşul</button>
       </div>
       <div class="shop-item-row" style="margin-bottom:0;">
         <div>
           <div style="font-weight:800; font-size:14px; color:var(--gold);">👑 Şah Qızıl Turniri</div>
           <div style="font-size:11.5px; color:var(--text-muted);">Giriş: 💎 500 • Mükafat: 💎 3.500</div>
         </div>
-        <button class="btn btn-gold btn-sm" onclick="closeModal('modal-tournaments'); enterWaitingLobby('tournament');">Qoşul</button>
+        <button class="btn btn-gold btn-sm" onclick="closeModal('modal-tournaments'); quickCreateTournamentRoom('Şah Qızıl Turniri', 500);">Qoşul</button>
       </div>
     </div>
   </div>
@@ -909,7 +999,7 @@
     </div>
   </div>
 
-  <!-- MODAL: CHOOSE SIDE (LEFT OR RIGHT ON BOARD) -->
+  <!-- MODAL: CHOOSE SIDE -->
   <div id="modal-side" class="modal-backdrop">
     <div class="modal-card" style="text-align:center;">
       <div class="modal-title" style="margin-bottom:8px;">HANSI TƏRƏFƏ QOYULSUN?</div>
@@ -921,34 +1011,30 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (Auth + Firestore) -->
+  <!-- Firebase SDK (Real Project Config Connected) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Firebase Config (baki-domino)
     const firebaseConfig = {
-      apiKey: "AIzaSyDummyKeyReplaceIfNeeded",
+      apiKey: "AIzaSyDS8IITuU-CWBdPI4e4vgb4Wb17tgA_Hck",
       authDomain: "baki-domino.firebaseapp.com",
+      databaseURL: "https://baki-domino-default-rtdb.firebaseio.com",
       projectId: "baki-domino",
-      storageBucket: "baki-domino.appspot.com",
-      messagingSenderId: "100000000000",
-      appId: "1:100000000000:web:bakidomino"
+      storageBucket: "baki-domino.firebasestorage.app",
+      messagingSenderId: "527322695972",
+      appId: "1:527322695972:web:7690d9583a1680a51a0bb1",
+      measurementId: "G-PRD9L4HRSR"
     };
 
-    let app, auth, db;
-    try {
-      app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-    } catch (e) {
-      console.warn("Firebase init fallback:", e);
-    }
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
     // State
     const state = {
-      user: { uid: 'guest', name: 'Qonaq Oyunçu', idCode: 'BD-3050', photo: null },
+      user: { uid: 'guest', name: 'Bakı Qonağı', idCode: 'BD-3050', photo: null },
       crystals: Number(localStorage.getItem('bd_crystals') || 1200),
       noAds: localStorage.getItem('bd_noads') === 'true',
       ownedItems: JSON.parse(localStorage.getItem('bd_owned') || '["tile-classic","hand-default","table-emerald"]'),
@@ -957,7 +1043,11 @@
       playersCount: 2,
       bet: 50,
       roomCode: '',
+      roomName: '',
       roomUnsub: null,
+      hallUnsub: null,
+      liveRooms: [],
+      pendingLockedRoom: null,
       isBotGame: false,
       game: null,
       pendingTileIdx: null
@@ -996,7 +1086,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2700);
     };
 
     function switchScreen(id) {
@@ -1025,9 +1115,8 @@
       }
     }
 
-    // Auth Actions
+    // AUTHENTICATION
     window.loginWithGoogle = async function() {
-      if (!auth) return loginAsGuest();
       try {
         const provider = new GoogleAuthProvider();
         const res = await signInWithPopup(auth, provider);
@@ -1038,8 +1127,7 @@
           idCode: 'BD-' + u.uid.slice(0, 4).toUpperCase(),
           photo: u.photoURL
         };
-        updateProfileUI();
-        switchScreen('screen-menu');
+        enterMainMenu();
         showToast('Xoş gəldin, ' + state.user.name + '!');
       } catch (err) {
         showToast('Google girişi xətası: ' + (err.code || 'yenidən yoxlayın'));
@@ -1047,12 +1135,99 @@
     };
 
     window.loginAsGuest = function() {
-      state.user = { uid: 'guest_' + Date.now(), name: 'Bakı Qonağı', idCode: 'BD-3050', photo: null };
-      updateProfileUI();
-      switchScreen('screen-menu');
+      const randNum = Math.floor(1000 + Math.random() * 9000);
+      state.user = { uid: 'guest_' + Date.now(), name: 'Qonaq #' + randNum, idCode: 'BD-' + randNum, photo: null };
+      enterMainMenu();
     };
 
-    // Menu Selections
+    function enterMainMenu() {
+      updateProfileUI();
+      switchScreen('screen-menu');
+      subscribeToRoomsHall();
+    }
+
+    // LIVE ROOMS HALL REAL-TIME LISTENER (ALL ROOMS VISIBLE TO EVERYONE)
+    function subscribeToRoomsHall() {
+      if (state.hallUnsub) state.hallUnsub();
+      const q = query(collection(db, 'domino_rooms'), where('status', '==', 'waiting'));
+      state.hallUnsub = onSnapshot(q, (snapshot) => {
+        const rooms = [];
+        const now = Date.now();
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          // Ignore stale rooms older than 2 hours
+          if (now - (data.createdAt || now) < 7200000) {
+            rooms.push(data);
+          }
+        });
+        rooms.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.liveRooms = rooms;
+        renderRoomsHall(rooms);
+      }, (err) => {
+        console.warn('Rooms hall listener error:', err);
+      });
+    }
+
+    function renderRoomsHall(rooms) {
+      document.getElementById('active-rooms-count').textContent = rooms.length;
+      const listEl = document.getElementById('rooms-hall-list');
+      if (rooms.length === 0) {
+        listEl.innerHTML = `
+          <div style="text-align:center; color:var(--text-muted); font-size:12.5px; padding:18px 8px;">
+            Hazırda aktiv masa yoxdur. <b>"Yeni Masa Yarat"</b> düyməsinə basıb ilk masanı sən aç!
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = rooms.map(r => {
+        const currentCount = (r.players || []).length;
+        const isLocked = Boolean(r.password && r.password.trim() !== '');
+        const modeText = r.mode === 'telefon' ? 'Telefon (5-lik)' : 'Klassik 101';
+        const lockBadge = isLocked
+          ? `<span class="badge-lock">🔒 Şifrəli</span>`
+          : `<span class="badge-open">🔓 Açıq</span>`;
+
+        return `
+          <div class="room-row">
+            <div>
+              <div class="room-row-title">
+                <span>${r.roomName || 'Çayxana Masası'}</span>
+                ${lockBadge}
+              </div>
+              <div class="room-row-meta">
+                ${modeText} • ${currentCount}/${r.maxPlayers} nəfər • 💎 ${r.bet}
+              </div>
+            </div>
+            <button class="btn btn-gold btn-sm" onclick="attemptJoinHallRoom('${r.code}')">Qoşul</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // QUICK RANDOM MATCHMAKING (Joins an open unlocked room or creates one)
+    window.quickRandomMatch = async function() {
+      const openRoom = state.liveRooms.find(r =>
+        (!r.password || r.password.trim() === '') &&
+        (r.players || []).length < r.maxPlayers &&
+        !(r.players || []).some(p => p.uid === state.user.uid) &&
+        state.crystals >= (r.bet || 50)
+      );
+
+      if (openRoom) {
+        await executeJoinRoom(openRoom.code);
+      } else {
+        // No open room waiting -> Create a public room and wait for real opponent
+        await createRoomInternal({
+          roomName: state.user.name + ' Masası',
+          password: '',
+          mode: state.mode,
+          maxPlayers: state.playersCount,
+          bet: state.bet
+        });
+      }
+    };
+
+    // CREATE CUSTOM ROOM (Custom Name + Optional Password)
     window.selectMode = function(mode, el) {
       state.mode = mode;
       el.parentElement.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
@@ -1069,56 +1244,148 @@
       el.classList.add('selected');
     };
 
-    // WAITING LOBBY (NO AUTO BOT!)
-    window.enterWaitingLobby = async function(type) {
-      if (state.crystals < state.bet) {
+    window.createCustomRoom = async function() {
+      const customName = document.getElementById('create-room-name').value.trim();
+      const customPass = document.getElementById('create-room-pass').value.trim();
+      closeModal('modal-create-room');
+      await createRoomInternal({
+        roomName: customName || (state.user.name + ' Masası'),
+        password: customPass,
+        mode: state.mode,
+        maxPlayers: state.playersCount,
+        bet: state.bet
+      });
+    };
+
+    window.quickCreateTournamentRoom = async function(tName, tBet) {
+      await createRoomInternal({
+        roomName: '🏆 ' + tName,
+        password: '',
+        mode: 'classic',
+        maxPlayers: 2,
+        bet: tBet
+      });
+    };
+
+    async function createRoomInternal({ roomName, password, mode, maxPlayers, bet }) {
+      if (state.crystals < bet) {
         showToast('Kifayət qədər kristalınız yoxdur!');
         return openShop('crystals');
       }
       const code = 'BD-' + Math.floor(1000 + Math.random() * 9000);
       state.roomCode = code;
+      state.roomName = roomName;
+      state.mode = mode;
+      state.playersCount = maxPlayers;
+      state.bet = bet;
       state.isBotGame = false;
-      document.getElementById('lobby-room-code').textContent = code;
+
+      document.getElementById('lobby-room-title').textContent = roomName;
+      document.getElementById('lobby-room-code').textContent = password
+        ? `Otaq: #${code} • Şifrə: ${password}`
+        : `Otaq: #${code} (Şifrəsiz Açıq)`;
       document.getElementById('lobby-subtitle').textContent =
-        type === 'private'
-          ? 'Özəl masa hazırdır. Kodu dostunuza göndərin, qoşulmasını gözləyirik...'
-          : 'Canlı masa açıldı. Real oyunçu qoşulana qədər gözlənilir (Bot avtomatik qoşulmur)...';
+        'Masanız Canlı Masalar Zalında hamıya görünür. Oyunçu qoşulana qədər gözlənilir...';
 
       switchScreen('screen-lobby');
-      renderLobbySeats([{ name: state.user.name + ' (Sən)', ready: true }]);
+      renderLobbySeats([{ name: state.user.name + ' (Sən)' }]);
 
-      // Try Firestore real-time room creation if available
-      if (db) {
-        try {
-          const roomRef = doc(db, 'domino_rooms', code);
-          await setDoc(roomRef, {
-            code,
-            mode: state.mode,
-            maxPlayers: state.playersCount,
-            bet: state.bet,
-            status: 'waiting',
-            players: [{ uid: state.user.uid, name: state.user.name }],
-            createdAt: Date.now()
-          });
-          if (state.roomUnsub) state.roomUnsub();
-          state.roomUnsub = onSnapshot(roomRef, (snap) => {
-            if (!snap.exists()) return;
-            const data = snap.data();
-            const list = (data.players || []).map(p => ({
-              name: p.uid === state.user.uid ? p.name + ' (Sən)' : p.name,
-              ready: true
-            }));
-            renderLobbySeats(list);
-            if (list.length >= state.playersCount) {
-              if (state.roomUnsub) state.roomUnsub();
-              startRealMultiplayerMatch(data.players);
-            }
-          });
-        } catch (e) {
-          console.warn('Firestore room fallback:', e);
-        }
+      try {
+        const roomRef = doc(db, 'domino_rooms', code);
+        await setDoc(roomRef, {
+          code,
+          roomName,
+          password,
+          mode,
+          maxPlayers,
+          bet,
+          status: 'waiting',
+          players: [{ uid: state.user.uid, name: state.user.name }],
+          createdAt: Date.now()
+        });
+        listenToCurrentRoom(code);
+      } catch (e) {
+        showToast('Otaq yaradılarkən xəta: ' + e.message);
+      }
+    }
+
+    // JOIN ROOM FROM LIVE HALL (Checks Password if Locked)
+    window.attemptJoinHallRoom = function(code) {
+      const room = state.liveRooms.find(r => r.code === code);
+      if (!room) return showToast('Bu masa artıq bağlanıb.');
+      if (state.crystals < (room.bet || 50)) {
+        showToast('Bu masa üçün kristalınız çatmır!');
+        return openShop('crystals');
+      }
+      if (room.password && room.password.trim() !== '') {
+        state.pendingLockedRoom = room;
+        document.getElementById('pass-modal-desc').textContent =
+          `"${room.roomName}" masası şifrəlidir. Qoşulmaq üçün şifrəni daxil edin:`;
+        document.getElementById('enter-room-pass-input').value = '';
+        openModal('modal-room-pass');
+      } else {
+        executeJoinRoom(code);
       }
     };
+
+    window.confirmLockedRoomJoin = function() {
+      const room = state.pendingLockedRoom;
+      if (!room) return;
+      const entered = document.getElementById('enter-room-pass-input').value.trim();
+      if (entered !== room.password.trim()) {
+        return showToast('❌ Şifrə yanlışdır!');
+      }
+      closeModal('modal-room-pass');
+      state.pendingLockedRoom = null;
+      executeJoinRoom(room.code);
+    };
+
+    async function executeJoinRoom(code) {
+      try {
+        const roomRef = doc(db, 'domino_rooms', code);
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) return showToast('Masa tapılmadı!');
+        const data = snap.data();
+        const players = data.players || [];
+        if (players.length >= data.maxPlayers) return showToast('Bu masa artıq doludur!');
+        if (!players.some(p => p.uid === state.user.uid)) {
+          players.push({ uid: state.user.uid, name: state.user.name });
+        }
+        const newStatus = players.length >= data.maxPlayers ? 'playing' : 'waiting';
+        await updateDoc(roomRef, { players, status: newStatus });
+
+        state.roomCode = code;
+        state.roomName = data.roomName;
+        state.playersCount = data.maxPlayers;
+        state.mode = data.mode;
+        state.bet = data.bet;
+
+        switchScreen('screen-lobby');
+        document.getElementById('lobby-room-title').textContent = data.roomName;
+        document.getElementById('lobby-room-code').textContent = `Otaq: #${code}`;
+        listenToCurrentRoom(code);
+        showToast('Masaya qoşuldunuz!');
+      } catch (e) {
+        showToast('Masaya qoşulmaq mümkün olmadı.');
+      }
+    }
+
+    function listenToCurrentRoom(code) {
+      if (state.roomUnsub) state.roomUnsub();
+      const roomRef = doc(db, 'domino_rooms', code);
+      state.roomUnsub = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const list = (data.players || []).map(p => ({
+          name: p.uid === state.user.uid ? p.name + ' (Sən)' : p.name
+        }));
+        renderLobbySeats(list);
+        if ((data.players || []).length >= data.maxPlayers) {
+          if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
+          startRealMultiplayerMatch(data.players);
+        }
+      });
+    }
 
     function renderLobbySeats(players) {
       const max = state.playersCount;
@@ -1135,55 +1402,36 @@
       container.innerHTML = html;
     }
 
-    window.joinRoomByCode = async function() {
-      const code = document.getElementById('join-code-input').value.trim().toUpperCase();
-      if (!code) return showToast('Otaq kodunu daxil edin!');
-      closeModal('modal-friends');
-      if (!db) return showToast('Onlayn qoşulma üçün internet bağlantısını yoxlayın.');
-      try {
-        const roomRef = doc(db, 'domino_rooms', code);
-        const snap = await getDoc(roomRef);
-        if (!snap.exists()) return showToast('Bu kodla aktiv masa tapılmadı!');
-        const data = snap.data();
-        const players = data.players || [];
-        if (players.length >= data.maxPlayers) return showToast('Bu masa artıq doludur!');
-        players.push({ uid: state.user.uid, name: state.user.name });
-        await updateDoc(roomRef, { players });
-        state.roomCode = code;
-        state.playersCount = data.maxPlayers;
-        state.mode = data.mode;
-        state.bet = data.bet;
-        switchScreen('screen-lobby');
-        document.getElementById('lobby-room-code').textContent = code;
-        renderLobbySeats(players.map(p => ({ name: p.name, ready: true })));
-        showToast('Masaya qoşuldunuz!');
-      } catch (e) {
-        showToast('Masaya qoşulmaq mümkün olmadı.');
-      }
-    };
-
     window.copyRoomInvite = function() {
-      const text = `Şah Domino masama qoşul! Otaq kodu: ${state.roomCode} • Link: https://husu2211.github.io/baki-domino/`;
+      const text = `Şah Domino "${state.roomName}" masama qoşul! Otaq: #${state.roomCode} 👉 https://husu2211.github.io/baki-domino/`;
       navigator.clipboard?.writeText(text);
-      showToast('Dəvət kodu və link kopyalandı!');
+      showToast('Dəvət mesajı kopyalandı!');
     };
 
     window.shareWhatsApp = function() {
-      const text = encodeURIComponent(`Salam! Şah Domino-da səni gözləyirəm. Otaq kodu: ${state.roomCode} 👉 https://husu2211.github.io/baki-domino/`);
+      const text = encodeURIComponent(`Salam! Şah Domino-da "${state.roomName}" masasında səni gözləyirəm. Otaq: #${state.roomCode} 👉 https://husu2211.github.io/baki-domino/`);
       window.open(`https://wa.me/?text=${text}`, '_blank');
     };
 
     window.leaveLobby = async function() {
       if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
-      if (db && state.roomCode) {
+      if (state.roomCode) {
         try { await deleteDoc(doc(db, 'domino_rooms', state.roomCode)); } catch (e) {}
       }
       switchScreen('screen-menu');
     };
 
-    // ONLY WHEN USER EXPLICITLY CLICKS "BOTLA MƏŞQ ET"
-    window.startBotMatchManually = function() {
+    // BOT MATCH ONLY IF USER EXPLICITLY CLICKS IT
+    window.startBotDirectFromMenu = function() {
+      state.isBotGame = true;
+      initDominoMatch(['Bot Rəşad']);
+    };
+
+    window.startBotMatchManually = async function() {
       if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
+      if (state.roomCode) {
+        try { await deleteDoc(doc(db, 'domino_rooms', state.roomCode)); } catch (e) {}
+      }
       state.isBotGame = true;
       initDominoMatch(['Bot Rəşad', 'Bot Tural', 'Bot Kamran'].slice(0, state.playersCount - 1));
     };
@@ -1194,7 +1442,7 @@
       initDominoMatch(opps);
     }
 
-    // SHOP & SECURE FIREBASE PROMOCODES (NO HARDCODED CODES IN SOURCE!)
+    // SHOP & SECURE FIREBASE PROMOCODES
     window.openShop = function(tab = 'tiles') {
       openModal('modal-shop');
       const tabEl = document.querySelector(`.shop-tab[data-tab="${tab}"]`);
@@ -1279,12 +1527,10 @@
       switchShopTab(tab, document.querySelector(`.shop-tab[data-tab="${tab}"]`));
     };
 
-    // Secure Single-Use Promocode Verification via Firestore (Zero hardcoded codes!)
     window.redeemFirebasePromo = async function() {
       const inputEl = document.getElementById('promo-input');
       const code = inputEl.value.trim().toUpperCase();
       if (!code) return showToast('Promokod daxil edin!');
-      if (!db) return showToast('Server bağlantısı yoxdur.');
 
       try {
         const promoRef = doc(db, 'promocodes', code);
@@ -1296,7 +1542,6 @@
         const reward = Number(data.crystals || 0);
         if (reward <= 0) return showToast('❌ Etibarsız promokod.');
 
-        // Delete immediately so it can never be reused by anyone else
         await deleteDoc(promoRef);
         state.crystals += reward;
         saveLocal();
@@ -1319,7 +1564,7 @@
       }
     };
 
-    // DOMINO ENGINE (Clean Horizontal Chain + Real Pips + Classic 101 & Telefon 5-lik)
+    // DOMINO ENGINE
     const PIP_MAP = {
       0: [],
       1: [4],
@@ -1378,10 +1623,10 @@
         bazar: deck,
         playerHand,
         opponents,
-        board: [], // { a, b, isDouble }
+        board: [],
         leftEnd: null,
         rightEnd: null,
-        turn: 0, // 0 = player, 1..n = opponents
+        turn: 0,
         playerScore: 0
       };
 
@@ -1403,20 +1648,17 @@
       const g = state.game;
       if (!g) return;
 
-      // Scores
       const oppScoreText = g.opponents.map(o => `${o.name}: ${o.score}`).join(' | ');
       document.getElementById('hud-score').textContent = `Sən: ${g.playerScore} | ${oppScoreText}`;
 
-      // Opponents Chips
       const oppBar = document.getElementById('opp-bar');
       oppBar.innerHTML = g.opponents.map((o, idx) => `
         <div class="opp-chip ${g.turn === idx + 1 ? 'turn-active' : ''}">
-          <span>🤖 ${o.name}</span>
+          <span>${state.isBotGame ? '🤖' : '👤'} ${o.name}</span>
           <span style="color:var(--gold); font-weight:800;">🁣 ${o.hand.length}</span>
         </div>
       `).join('');
 
-      // Ends Indicator
       document.getElementById('left-end-val').textContent = g.leftEnd !== null ? g.leftEnd : '-';
       document.getElementById('right-end-val').textContent = g.rightEnd !== null ? g.rightEnd : '-';
       if (state.mode === 'telefon') {
@@ -1424,7 +1666,6 @@
         document.getElementById('sum5-badge').textContent = `(Uclar cəmi: ${sum})`;
       }
 
-      // Board Chain (Horizontal tiles, Doubles vertical!)
       const chainEl = document.getElementById('board-chain');
       chainEl.innerHTML = '';
       if (g.board.length === 0) {
@@ -1437,7 +1678,6 @@
         });
       }
 
-      // Bazar & Pass Buttons
       document.getElementById('bazar-count').textContent = g.bazar.length;
       const isPlayerTurn = g.turn === 0;
       const hasPlayable = g.playerHand.some(canPlayTile);
@@ -1449,7 +1689,6 @@
       document.getElementById('btn-bazar').style.display = (isPlayerTurn && !hasPlayable && g.bazar.length > 0) ? 'inline-flex' : 'none';
       document.getElementById('btn-pass').style.display = (isPlayerTurn && !hasPlayable && g.bazar.length === 0) ? 'inline-flex' : 'none';
 
-      // Player Hand
       const handEl = document.getElementById('player-hand');
       handEl.innerHTML = '';
       g.playerHand.forEach((tile, idx) => {
@@ -1529,7 +1768,6 @@
         }
       }
 
-      // Telefon (5-lik) Instant Points Check
       if (state.mode === 'telefon') {
         const sum = calcTelefonSum();
         if (sum > 0 && sum % 5 === 0) {
@@ -1542,7 +1780,6 @@
         }
       }
 
-      // Check Round Win
       if (hand.length === 0) {
         finishRound(actorIdx);
         return;
@@ -1570,7 +1807,6 @@
       g.turn = (g.turn + 1) % totalActors;
       renderGame();
 
-      // Auto-scroll board to end
       const scroller = document.getElementById('board-scroll');
       scroller.scrollLeft = scroller.scrollWidth;
 
@@ -1640,7 +1876,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // Init UI
     updateProfileUI();
   </script>
 </body>
