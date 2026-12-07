@@ -309,8 +309,6 @@
     padding: 24px 20px;
     text-align: center;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    max-height: 92dvh;
-    overflow-y: auto;
   }
 
   .room-hourglass { font-size: 38px; margin-bottom: 8px; }
@@ -371,7 +369,7 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
   .slot-row {
     background: rgba(8, 18, 41, 0.85);
@@ -385,19 +383,6 @@
   }
   .slot-status.ready { color: #34d399; font-weight: 700; font-size: 12px; }
   .slot-status.empty { color: #94a3b8; font-size: 12px; }
-
-  .btn-add-one-bot {
-    width: 100%;
-    background: rgba(30, 58, 118, 0.9);
-    color: #fde047;
-    border: 1px solid rgba(245, 185, 66, 0.45);
-    padding: 11px;
-    border-radius: 13px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    margin-bottom: 8px;
-  }
 
   .btn-bot-start {
     width: 100%;
@@ -829,7 +814,6 @@
     <div class="room-players-label" id="room-players-count">MASADAKI OYUNÇULAR (1/2)</div>
     <div class="room-slots" id="room-slots"></div>
 
-    <button class="btn-add-one-bot" id="add-one-bot-btn" onclick="addSingleBot()">➕ Boş yerə 1 Bot əlavə et</button>
     <button class="btn-bot-start" onclick="startGame()">🤖 Gözləmək istəmirəm • Botla Başla</button>
     <button class="btn-close-room" onclick="closeRoom()">✕ Masanı Bağla və Çıx</button>
   </div>
@@ -838,7 +822,7 @@
 <!-- 5. AKTİV OYUN MASASI -->
 <div id="game-screen" class="screen">
   <div class="top-bar">
-    <button class="menu-mini-btn" onclick="returnToLobby()">Lobbi</button>
+    <button class="menu-mini-btn" onclick="returnToLobby()">Lobbİ</button>
     <div class="mode-badge" id="game-badge">365 | 1x1</div>
     <div class="scoreboard" id="scoreboard"></div>
   </div>
@@ -874,11 +858,10 @@
   </div>
 </div>
 
-<!-- FIREBASE SDK & REAL GOOGLE AUTH + REALTIME ROOMS -->
+<!-- REAL FIREBASE GOOGLE AUTH -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import { getDatabase, ref, set, remove, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDS8IITuU-CWBdPI4e4vgb4Wb17tgA_Hck",
@@ -893,10 +876,7 @@
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const db = getDatabase(app);
   const provider = new GoogleAuthProvider();
-
-  let currentRoomRef = null;
 
   onAuthStateChanged(auth, (user) => {
     if (user) {
@@ -929,30 +909,6 @@
       await signOut(auth);
     } catch (e) {}
   };
-
-  window.syncRoomToFirebase = function(roomData) {
-    if (!roomData || !roomData.code) return;
-    const cleanCode = roomData.code.replace("#", "");
-    currentRoomRef = ref(db, "rooms/" + cleanCode);
-    set(currentRoomRef, roomData).catch(() => {});
-
-    off(currentRoomRef);
-    onValue(currentRoomRef, (snap) => {
-      const val = snap.val();
-      if (val && val.seats && window.onRoomUpdatedFromDB) {
-        window.onRoomUpdatedFromDB(val.seats);
-      }
-    });
-  };
-
-  window.removeRoomFromFirebase = function(code) {
-    if (!code) return;
-    const cleanCode = code.replace("#", "");
-    const rRef = ref(db, "rooms/" + cleanCode);
-    off(rRef);
-    remove(rRef).catch(() => {});
-    currentRoomRef = null;
-  };
 </script>
 
 <script>
@@ -968,11 +924,9 @@ const PIP_MAP = {
 
 let config = {
   targetScore: 365,
-  playerMode: '1v1',
+  playerMode: '1v1', // '1v1', '2v2', 'ffa3', 'ffa4'
   userName: 'Huseyn Rzayev',
-  userEmail: null,
-  roomCode: '#BD-3630',
-  roomSeats: []
+  roomCode: '#BD-3630'
 };
 
 let state = {
@@ -996,17 +950,14 @@ let state = {
 
 window.enterLobby = function(name, email, photoURL) {
   config.userName = name;
-  config.userEmail = email || null;
   document.getElementById('user-display-name').textContent = name;
   document.getElementById('user-email-label').textContent = email ? email : 'Bakı Çayxana Klubu';
-
   const avatarEl = document.getElementById('user-avatar');
   if (photoURL) {
     avatarEl.innerHTML = `<img src="${photoURL}" alt="">`;
   } else {
     avatarEl.textContent = name.charAt(0).toUpperCase();
   }
-
   document.getElementById('auth-screen').classList.remove('active');
   document.getElementById('lobby-screen').classList.add('active');
 };
@@ -1033,10 +984,6 @@ function selectPlayerMode(mode) {
   });
 }
 
-function getTotalSlots() {
-  return config.playerMode === '1v1' ? 2 : (config.playerMode === 'ffa3' ? 3 : 4);
-}
-
 function openRoom() {
   document.getElementById('setup-screen').classList.remove('active');
   document.getElementById('lobby-screen').classList.remove('active');
@@ -1047,109 +994,35 @@ function openRoom() {
   document.getElementById('room-host-title').textContent = `${config.userName.toUpperCase()} MASASI`;
   document.getElementById('room-code-text').textContent = `Otaq: ${config.roomCode} (Açıq masa)`;
 
-  config.roomSeats = [
-    { name: config.userName, isHuman: true, isBot: false }
-  ];
-
-  renderRoomSlots();
-
-  if (window.syncRoomToFirebase) {
-    window.syncRoomToFirebase({
-      code: config.roomCode,
-      host: config.userName,
-      targetScore: config.targetScore,
-      playerMode: config.playerMode,
-      maxPlayers: getTotalSlots(),
-      seats: config.roomSeats,
-      status: 'waiting',
-      createdAt: Date.now()
-    });
-  }
-}
-
-window.onRoomUpdatedFromDB = function(dbSeats) {
-  if (!Array.isArray(dbSeats)) return;
-  config.roomSeats = dbSeats;
-  renderRoomSlots();
-  if (config.roomSeats.length >= getTotalSlots() && document.getElementById('room-screen').classList.contains('active')) {
-    setTimeout(startGame, 600);
-  }
-};
-
-function renderRoomSlots() {
-  const totalSlots = getTotalSlots();
+  const totalSlots = config.playerMode === '1v1' ? 2 : (config.playerMode === 'ffa3' ? 3 : 4);
   const modeDesc = config.playerMode === '1v1' ? '1x1'
     : config.playerMode === '2v2' ? '2x2 Komanda'
     : config.playerMode === 'ffa3' ? '3 Nəfər (Hərə özünə)'
     : '4 Nəfər (Hərə özünə)';
 
-  document.getElementById('room-players-count').textContent =
-    `MASADAKI OYUNÇULAR (${config.roomSeats.length}/${totalSlots}) • ${config.targetScore} | ${modeDesc}`;
+  document.getElementById('room-players-count').textContent = `MASADAKI OYUNÇULAR (1/${totalSlots}) • ${config.targetScore} | ${modeDesc}`;
 
   const slotsDiv = document.getElementById('room-slots');
-  slotsDiv.innerHTML = '';
-
-  for (let i = 0; i < totalSlots; i++) {
-    const seat = config.roomSeats[i];
-    if (seat) {
-      const icon = seat.isBot ? '🤖' : '🟢';
-      const tag = i === 0 ? ' (Sən)' : (seat.isBot ? ' (Bot)' : '');
-      slotsDiv.innerHTML += `
-        <div class="slot-row">
-          <span>${icon} ${seat.name}${tag}</span>
-          <span class="slot-status ready">Hazırdır</span>
-        </div>
-      `;
-    } else {
-      const label = config.playerMode === '2v2'
-        ? (i === 2 ? '⏳ Tərəfdaş gözlənilir...' : `⏳ Rəqib ${i === 1 ? 1 : 2} gözlənilir...`)
-        : `⏳ Oyunçu ${i + 1} gözlənilir...`;
-      slotsDiv.innerHTML += `
-        <div class="slot-row">
-          <span>${label}</span>
-          <span class="slot-status empty">Boş</span>
-        </div>
-      `;
-    }
-  }
-
-  const addOneBtn = document.getElementById('add-one-bot-btn');
-  addOneBtn.style.display = (config.roomSeats.length < totalSlots && totalSlots > 2) ? 'block' : 'none';
-}
-
-function addSingleBot() {
-  const totalSlots = getTotalSlots();
-  if (config.roomSeats.length >= totalSlots) return;
-  const botNum = config.roomSeats.filter(s => s.isBot).length + 1;
-  config.roomSeats.push({
-    name: `Bot ${botNum}`,
-    isHuman: false,
-    isBot: true
-  });
-  renderRoomSlots();
-
-  if (window.syncRoomToFirebase) {
-    window.syncRoomToFirebase({
-      code: config.roomCode,
-      host: config.userName,
-      targetScore: config.targetScore,
-      playerMode: config.playerMode,
-      maxPlayers: totalSlots,
-      seats: config.roomSeats,
-      status: config.roomSeats.length >= totalSlots ? 'playing' : 'waiting'
-    });
-  }
-
-  if (config.roomSeats.length >= totalSlots) {
-    setTimeout(startGame, 500);
+  slotsDiv.innerHTML = `
+    <div class="slot-row">
+      <span>🟢 ${config.userName} (Sən)</span>
+      <span class="slot-status ready">Hazırdır</span>
+    </div>
+  `;
+  for (let i = 2; i <= totalSlots; i++) {
+    const label = config.playerMode === '2v2'
+      ? (i === 3 ? '⏳ Tərəfdaş gözlənilir...' : `⏳ Rəqib ${i === 2 ? 1 : 2} gözlənilir...`)
+      : `⏳ Oyunçu ${i} gözlənilir...`;
+    slotsDiv.innerHTML += `
+      <div class="slot-row">
+        <span>${label}</span>
+        <span class="slot-status empty">Boş</span>
+      </div>
+    `;
   }
 }
 
 function closeRoom() {
-  if (window.removeRoomFromFirebase) {
-    window.removeRoomFromFirebase(config.roomCode);
-  }
-  config.roomSeats = [];
   document.getElementById('room-screen').classList.remove('active');
   document.getElementById('lobby-screen').classList.add('active');
 }
@@ -1168,9 +1041,6 @@ function shareWhatsApp() {
 }
 
 function returnToLobby() {
-  if (window.removeRoomFromFirebase) {
-    window.removeRoomFromFirebase(config.roomCode);
-  }
   document.getElementById('round-modal').classList.remove('active');
   document.getElementById('game-screen').classList.remove('active');
   document.getElementById('room-screen').classList.remove('active');
@@ -1179,49 +1049,40 @@ function returnToLobby() {
 }
 
 function startGame() {
-  const totalSlots = getTotalSlots();
-  while (config.roomSeats.length < totalSlots) {
-    const botNum = config.roomSeats.filter(s => s.isBot).length + 1;
-    config.roomSeats.push({
-      name: `Bot ${botNum}`,
-      isHuman: false,
-      isBot: true
-    });
-  }
-
   document.getElementById('room-screen').classList.remove('active');
   document.getElementById('setup-screen').classList.remove('active');
   document.getElementById('lobby-screen').classList.remove('active');
   document.getElementById('game-screen').classList.add('active');
 
   if (config.playerMode === '1v1') {
-    const p2Name = config.roomSeats[1] ? config.roomSeats[1].name : 'Rəqib';
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: 'A', hand: [] },
-      { id: 1, name: p2Name, isHuman: false, team: 'B', hand: [] }
+      { id: 1, name: 'Rəqib', isHuman: false, team: 'B', hand: [] }
     ];
     state.scores = { 0: 0, 1: 0 };
   } else if (config.playerMode === '2v2') {
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: 'A', hand: [] },
-      { id: 1, name: config.roomSeats[1]?.name || 'Rəqib 1', isHuman: false, team: 'B', hand: [] },
-      { id: 2, name: config.roomSeats[2]?.name || 'Tərəfdaş', isHuman: false, team: 'A', hand: [] },
-      { id: 3, name: config.roomSeats[3]?.name || 'Rəqib 2', isHuman: false, team: 'B', hand: [] }
+      { id: 1, name: 'Rəqib 1', isHuman: false, team: 'B', hand: [] },
+      { id: 2, name: 'Tərəfdaş', isHuman: false, team: 'A', hand: [] },
+      { id: 3, name: 'Rəqib 2', isHuman: false, team: 'B', hand: [] }
     ];
     state.scores = { A: 0, B: 0 };
   } else if (config.playerMode === 'ffa3') {
+    // 3 nəfər: hərə özünə, komanda yoxdur!
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: '0', hand: [] },
-      { id: 1, name: config.roomSeats[1]?.name || 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
-      { id: 2, name: config.roomSeats[2]?.name || 'Oyunçu 3', isHuman: false, team: '2', hand: [] }
+      { id: 1, name: 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
+      { id: 2, name: 'Oyunçu 3', isHuman: false, team: '2', hand: [] }
     ];
     state.scores = { 0: 0, 1: 0, 2: 0 };
   } else {
+    // 4 nəfər: hərə özünə, komanda yoxdur!
     state.players = [
       { id: 0, name: 'Sən', isHuman: true, team: '0', hand: [] },
-      { id: 1, name: config.roomSeats[1]?.name || 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
-      { id: 2, name: config.roomSeats[2]?.name || 'Oyunçu 3', isHuman: false, team: '2', hand: [] },
-      { id: 3, name: config.roomSeats[3]?.name || 'Oyunçu 4', isHuman: false, team: '3', hand: [] }
+      { id: 1, name: 'Oyunçu 2', isHuman: false, team: '1', hand: [] },
+      { id: 2, name: 'Oyunçu 3', isHuman: false, team: '2', hand: [] },
+      { id: 3, name: 'Oyunçu 4', isHuman: false, team: '3', hand: [] }
     ];
     state.scores = { 0: 0, 1: 0, 2: 0, 3: 0 };
   }
@@ -1271,6 +1132,7 @@ function startRound() {
   state.roundOver = false;
   state.isFirstMoveOfRound = true;
 
+  // 365 -> 3-2 başlayır, 101 -> 1-1 başlayır
   state.requiredFirstTile = config.targetScore === 365 ? [3, 2] : [1, 1];
 
   let deck = shuffle(createFullDeck());
@@ -1517,7 +1379,8 @@ function playTile(playerIdx, tileIdx, side) {
     state.matchOver = true;
     showModal(
       '🔥 35 XAL — PRAMOY QƏLƏBƏ!',
-      `${player.name} bir gedişdə 35 xal yazdı və oyunu birbaşa uddu!\nQalib: ${winnerLabel}`,
+      `${player.name} bir gedişdə 35 xal yazdı və oyunu birbaşa uddu!
+Qalib: ${winnerLabel}`,
       'Yeni Oyun'
     );
     return;
@@ -1725,7 +1588,8 @@ function endRound(winner, wasBlocked) {
   if (!checkMatchWinner()) {
     showModal(
       'Əl Bitdi!',
-      `${reason}\nQalib: ${winnerLabel} (+${roundPoints} xal)`,
+      `${reason}
+Qalib: ${winnerLabel} (+${roundPoints} xal)`,
       'Növbəti Əl'
     );
   }
