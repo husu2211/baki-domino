@@ -842,6 +842,76 @@
     }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
+    /* ADDED: 5s Round Summary + Hands Shuffle + 1-by-1 Dealing Animation */
+    .round-end-banner {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 10, 26, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 85;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      animation: fadeIn 0.25s ease;
+    }
+    .round-end-banner.active { display: flex; }
+    .round-end-card {
+      width: 100%;
+      max-width: 380px;
+      background: linear-gradient(160deg, #102a5c 0%, #07132b 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.75);
+    }
+    .countdown-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      background: rgba(234, 179, 8, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--gold-light);
+      margin: 12px auto 6px;
+      box-shadow: 0 0 20px rgba(234, 179, 8, 0.45);
+    }
+    .deal-flying-tile {
+      position: absolute;
+      width: 24px;
+      height: 44px;
+      background: linear-gradient(145deg, #ffffff, #cbd5e1);
+      border: 1.5px solid #94a3b8;
+      border-radius: 5px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.6);
+      left: 50%;
+      top: 50%;
+      margin-left: -12px;
+      margin-top: -22px;
+      z-index: 12;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      pointer-events: none;
+    }
+    .deal-seat-badge {
+      position: absolute;
+      background: rgba(5, 14, 34, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      z-index: 6;
+    }
+
     /* Chat */
     .chat-box {
       display: flex;
@@ -1243,6 +1313,22 @@
 
   <!-- 4. GAME TABLE SCREEN -->
   <div id="screen-game" class="screen">
+    <!-- 5-SECOND ROUND SUMMARY & COUNTDOWN OVERLAY -->
+    <div id="round-end-overlay" class="round-end-banner">
+      <div class="round-end-card">
+        <div style="font-size:38px; margin-bottom:4px;" id="re-icon">🏆</div>
+        <div style="font-family:'Cinzel',serif; font-size:20px; font-weight:900; color:var(--gold);" id="re-title">1-Cİ RAUND BİTDİ!</div>
+        <div style="font-size:13.5px; color:#f8fafc; font-weight:700; margin-top:6px;" id="re-winner-line">Qalib: Sən (+21 xal)</div>
+        <div style="font-size:12px; color:#93c5fd; margin-top:6px; background:rgba(4,11,26,0.55); padding:8px 10px; border-radius:12px;" id="re-scores-line">
+          Ümumi hesab: Sən 21 | Rəqib 0
+        </div>
+        <div class="countdown-ring" id="re-timer-num">5</div>
+        <div style="font-size:12px; color:var(--gold-light); font-weight:700;" id="re-timer-hint">
+          Növbəti raund üçün daşlar hazırlanır...
+        </div>
+      </div>
+    </div>
+
     <!-- HUMAN HANDS SHUFFLE OVERLAY -->
     <div id="shuffle-overlay" class="shuffle-overlay">
       <div class="shuffle-table-circle" id="shuffle-circle">
@@ -2868,6 +2954,260 @@
       }
 
       window.addEventListener('resize', fitBoardChainToViewport);
+
+
+      // =========================================================================
+      // ADDITIVE REALISTIC ROUND TRANSITION:
+      // 1) 5-second Round Result & Countdown
+      // 2) Human Hands Mixing Tiles on Table + Subtle Click Audio
+      // 3) 1-by-1 Tile Dealing to All Players (2, 3, or 4 players)
+      // =========================================================================
+      function playDominoTickSound(freq = 520, dur = 0.045) {
+        if (!state.settings || !state.settings.sound) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!window._bdAudioCtx) window._bdAudioCtx = new AudioCtx();
+          const ctx = window._bdAudioCtx;
+          if (ctx.state === 'suspended') ctx.resume();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + dur);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      function runHandsShuffleAndOneByOneDeal(onDone) {
+        const overlay = document.getElementById('shuffle-overlay');
+        const circle = document.getElementById('shuffle-circle');
+        if (!overlay || !circle) { if (onDone) onDone(); return; }
+
+        const titleEl = overlay.querySelector('div[style*="Cinzel"]');
+        const subEl = overlay.querySelector('div[style*="12.5px"]');
+        const origTitle = titleEl ? titleEl.textContent : 'DAŞLAR QARIŞDIRILIR...';
+        const origSub = subEl ? subEl.textContent : 'Əllər masada daşları qarışdırıb paylayır';
+
+        // Clear old elements inside circle
+        circle.querySelectorAll('.shuffle-tile-dummy, .deal-flying-tile, .deal-seat-badge').forEach(e => e.remove());
+
+        // Phase A: Hands mixing 16 tiles in the center
+        if (titleEl) titleEl.textContent = 'ƏLLƏR DAŞLARI QARIŞDIRIR...';
+        if (subEl) subEl.textContent = 'Daşlar masada qarışdırılır';
+
+        for (let i = 0; i < 16; i++) {
+          const d = document.createElement('div');
+          d.className = 'shuffle-tile-dummy';
+          const angle1 = (i / 16) * Math.PI * 2;
+          const angle2 = angle1 + 2.1;
+          d.style.setProperty('--tx1', Math.round(Math.cos(angle1) * 56) + 'px');
+          d.style.setProperty('--ty1', Math.round(Math.sin(angle1) * 56) + 'px');
+          d.style.setProperty('--r1', Math.round(i * 22) + 'deg');
+          d.style.setProperty('--tx2', Math.round(Math.cos(angle2) * 36) + 'px');
+          d.style.setProperty('--ty2', Math.round(Math.sin(angle2) * 36) + 'px');
+          d.style.setProperty('--r2', Math.round(i * 22 + 125) + 'deg');
+          circle.appendChild(d);
+        }
+
+        overlay.classList.add('active');
+        let mixSoundCount = 0;
+        const mixSoundTimer = setInterval(() => {
+          playDominoTickSound(360 + (mixSoundCount % 4) * 55, 0.04);
+          mixSoundCount++;
+          if (mixSoundCount > 7) clearInterval(mixSoundTimer);
+        }, 220);
+
+        // Phase B: After 1.9s mixing, deal 1-by-1 clockwise to each player around the table
+        setTimeout(() => {
+          clearInterval(mixSoundTimer);
+          circle.querySelectorAll('.shuffle-tile-dummy').forEach(e => e.remove());
+
+          const totalPlayers = state.playersCount || 2;
+          const tilesPerPlayer = totalPlayers === 2 ? 7 : 6;
+          const totalDeals = totalPlayers * tilesPerPlayer;
+
+          if (titleEl) titleEl.textContent = 'DAŞLAR 1-1 PAYLANIR...';
+          if (subEl) subEl.textContent = `${totalPlayers} oyunçuya növbə ilə bir-bir daş gedir`;
+
+          // Seat target coordinates relative to center of shuffle circle
+          const seatTargets = totalPlayers === 2
+            ? [
+                { name: 'Sən (0)', x: 0, y: 125, bx: '50%', by: 'calc(100% + 6px)', tx: '-50%' },
+                { name: (state.game?.opponents?.[0]?.name || 'Rəqib') + ' (0)', x: 0, y: -125, bx: '50%', by: '-28px', tx: '-50%' }
+              ]
+            : totalPlayers === 3
+              ? [
+                  { name: 'Sən (0)', x: 0, y: 125, bx: '50%', by: 'calc(100% + 6px)', tx: '-50%' },
+                  { name: (state.game?.opponents?.[0]?.name || 'Oyunçu 2') + ' (0)', x: 128, y: -35, bx: 'calc(100% - 10px)', by: '22%', tx: '0' },
+                  { name: (state.game?.opponents?.[1]?.name || 'Oyunçu 3') + ' (0)', x: -128, y: -35, bx: '10px', by: '22%', tx: '-100%' }
+                ]
+              : [
+                  { name: 'Sən (0)', x: 0, y: 125, bx: '50%', by: 'calc(100% + 6px)', tx: '-50%' },
+                  { name: (state.game?.opponents?.[0]?.name || 'Sağ') + ' (0)', x: 132, y: 0, bx: 'calc(100% - 6px)', by: '44%', tx: '0' },
+                  { name: (state.game?.opponents?.[1]?.name || 'Ortaq') + ' (0)', x: 0, y: -125, bx: '50%', by: '-28px', tx: '-50%' },
+                  { name: (state.game?.opponents?.[2]?.name || 'Sol') + ' (0)', x: -132, y: 0, bx: '6px', by: '44%', tx: '-100%' }
+                ];
+
+          const counts = new Array(totalPlayers).fill(0);
+          const badges = seatTargets.map((s) => {
+            const b = document.createElement('div');
+            b.className = 'deal-seat-badge';
+            b.style.left = s.bx;
+            b.style.top = s.by;
+            b.style.transform = `translateX(${s.tx})`;
+            b.textContent = s.name;
+            circle.appendChild(b);
+            return b;
+          });
+
+          let step = 0;
+          const stepInterval = totalPlayers === 4 ? 105 : 125;
+          const dealTimer = setInterval(() => {
+            if (step >= totalDeals) {
+              clearInterval(dealTimer);
+              setTimeout(() => {
+                overlay.classList.remove('active');
+                circle.querySelectorAll('.deal-flying-tile, .deal-seat-badge').forEach(e => e.remove());
+                if (titleEl) titleEl.textContent = origTitle;
+                if (subEl) subEl.textContent = origSub;
+                if (onDone) onDone();
+              }, 380);
+              return;
+            }
+
+            const pIdx = step % totalPlayers;
+            const target = seatTargets[pIdx];
+            counts[pIdx] += 1;
+            const baseLabel = target.name.replace(/\(\d+\)$/, '');
+            badges[pIdx].textContent = `${baseLabel}(${counts[pIdx]}/${tilesPerPlayer})`;
+
+            const flying = document.createElement('div');
+            flying.className = 'deal-flying-tile';
+            circle.appendChild(flying);
+            playDominoTickSound(640 + pIdx * 45, 0.035);
+
+            requestAnimationFrame(() => {
+              flying.style.transform = `translate(${target.x}px, ${target.y}px) rotate(${(step * 37) % 360}deg) scale(0.75)`;
+              flying.style.opacity = '0.15';
+            });
+            setTimeout(() => flying.remove(), 340);
+
+            step++;
+          }, stepInterval);
+        }, 1900);
+      }
+
+      // Override finishRound cleanly so 2nd+ rounds get:
+      // 5s Round Result Countdown -> Hands Shuffle -> 1-by-1 Dealing -> Next Round Start
+      const _baseFinishRound = finishRound;
+      finishRound = function(roundWinnerIdx, isFish = false) {
+        const g = state.game;
+        if (!g || g.roundOver) return;
+        g.roundOver = true;
+
+        const totalActors = 1 + g.opponents.length;
+        let roundPoints = 0;
+        for (let i = 0; i < totalActors; i++) {
+          if (i === roundWinnerIdx) continue;
+          if (state.playersCount === 4) {
+            const sameTeam = (roundWinnerIdx % 2) === (i % 2);
+            if (sameTeam) continue;
+          }
+          const h = i === 0 ? g.playerHand : g.opponents[i - 1].hand;
+          roundPoints += calcHandPipSum(h);
+        }
+
+        if (state.mode === 'telefon') {
+          roundPoints = Math.round(roundPoints / 5) * 5;
+        }
+
+        addScoreToActor(roundWinnerIdx, roundPoints);
+        renderGame();
+
+        const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
+        const totalAfter = getActorScore(roundWinnerIdx);
+        const wName = getActorName(roundWinnerIdx);
+
+        if (totalAfter >= target) {
+          showToast(`🏆 ${wName} +${roundPoints} xal aldı və ${totalAfter} xalla ${target} həddini keçdi!`);
+          return finishMatch(roundWinnerIdx);
+        }
+
+        const finishedRoundNum = g.roundNum;
+        g.roundNum += 1;
+
+        const reOverlay = document.getElementById('round-end-overlay');
+        const reIcon = document.getElementById('re-icon');
+        const reTitle = document.getElementById('re-title');
+        const reWinnerLine = document.getElementById('re-winner-line');
+        const reScoresLine = document.getElementById('re-scores-line');
+        const reTimerNum = document.getElementById('re-timer-num');
+        const reTimerHint = document.getElementById('re-timer-hint');
+
+        if (reOverlay) {
+          reIcon.textContent = isFish ? '🐟' : (roundWinnerIdx === 0 ? '🏆' : '🎯');
+          reTitle.textContent = isFish
+            ? `${finishedRoundNum}-Cİ RAUND BAĞLANDI (BALIQ)!`
+            : `${finishedRoundNum}-Cİ RAUND BİTDİ!`;
+          reWinnerLine.textContent = `Qalib: ${wName} (+${roundPoints} xal qazandı)`;
+
+          if (state.playersCount === 4 && g.opponents.length >= 3) {
+            const ourTeam = g.playerScore + (g.opponents[1]?.score || 0);
+            const oppTeam = (g.opponents[0]?.score || 0) + (g.opponents[2]?.score || 0);
+            reScoresLine.textContent = `Ümumi hesab (${target}): 🤝 Biz ${ourTeam}  |  Rəqib ${oppTeam}`;
+          } else {
+            const others = g.opponents.map(o => `${o.name}: ${o.score}`).join(' | ');
+            reScoresLine.textContent = `Ümumi hesab (${target}): Sən ${g.playerScore} | ${others}`;
+          }
+
+          let secLeft = 5;
+          reTimerNum.textContent = String(secLeft);
+          reTimerHint.textContent = `${g.roundNum}-ci raundun başlamasına ${secLeft} saniyə... (Hədəf: ${target} xal)`;
+          reOverlay.classList.add('active');
+
+          const cdInterval = setInterval(() => {
+            if (!state.game) {
+              clearInterval(cdInterval);
+              reOverlay.classList.remove('active');
+              return;
+            }
+            secLeft -= 1;
+            if (secLeft > 0) {
+              reTimerNum.textContent = String(secLeft);
+              reTimerHint.textContent = `${g.roundNum}-ci raundun başlamasına ${secLeft} saniyə... (Hədəf: ${target} xal)`;
+              playDominoTickSound(440, 0.03);
+            } else {
+              clearInterval(cdInterval);
+              reOverlay.classList.remove('active');
+              runHandsShuffleAndOneByOneDeal(() => {
+                if (state.game) dealNewRound(false, roundWinnerIdx);
+              });
+            }
+          }, 1000);
+        } else {
+          setTimeout(() => {
+            if (state.game) dealNewRound(false, roundWinnerIdx);
+          }, 5000);
+        }
+      };
+
+      // Also upgrade initial match start shuffle so it uses the same hands + 1-by-1 dealing
+      startDominoWithShuffle = function(oppNames) {
+        switchScreen('screen-game');
+        if (state.settings.shuffle) {
+          runHandsShuffleAndOneByOneDeal(() => {
+            initDominoMatch(oppNames);
+          });
+        } else {
+          initDominoMatch(oppNames);
+        }
+      };
 
       // Expose internal bridge for async Firebase module
       window._bdBridge = {
