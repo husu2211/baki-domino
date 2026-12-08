@@ -2317,11 +2317,18 @@
         return { actorIdx: 0, tileIdx: 0, tile: playerHand[0] };
       }
 
-      function initDominoMatch(oppNames) {
-        if (state.silver >= state.bet) {
-          state.silver -= state.bet;
-          saveAll();
+      function calcHandPipSum(hand) {
+        let s = 0;
+        for (const t of hand) {
+          if (t[0] === 0 && t[1] === 0 && hand.length === 1) s += 10;
+          else s += t[0] + t[1];
         }
+        return s;
+      }
+
+      function dealNewRound(isFirstRound = false, nextStarterIdx = null) {
+        const g = state.game;
+        if (!g) return;
 
         const deck = [];
         for (let i = 0; i <= 6; i++) for (let j = i; j <= 6; j++) deck.push([i, j]);
@@ -2331,26 +2338,68 @@
         }
 
         const handSize = state.playersCount === 2 ? 7 : 6;
-        const playerHand = deck.splice(0, handSize);
-        const opponents = oppNames.map((name, idx) => ({ id: idx + 1, name, hand: deck.splice(0, handSize), score: 0 }));
+        g.bazar = deck;
+        g.playerHand = deck.splice(0, handSize);
+        g.opponents.forEach(o => { o.hand = deck.splice(0, handSize); });
+        g.board = [];
+        g.leftEnd = null;
+        g.rightEnd = null;
+        g.roundOver = false;
+        g.consecutivePasses = 0;
 
-        state.game = { bazar: deck, playerHand, opponents, board: [], leftEnd: null, rightEnd: null, turn: 0, playerScore: 0 };
+        if (state.mode === 'classic') {
+          const starter = findClassic101Starter(g.playerHand, g.opponents);
+          const sName = starter.actorIdx === 0 ? 'Sən' : g.opponents[starter.actorIdx - 1].name;
+          showToast(`🎯 Raund ${g.roundNum} (101-ə qədər): ${sName} (${starter.tile[0]}-${starter.tile[1]}) ilə başladı!`);
+          placeTileOnBoard(starter.actorIdx, starter.tileIdx, 'right');
+        } else {
+          if (nextStarterIdx !== null) {
+            g.turn = nextStarterIdx;
+          } else {
+            g.turn = 0;
+          }
+          renderGame();
+          if (g.turn !== 0 && state.isBotGame) {
+            setTimeout(() => runBotTurn(g.turn), 800);
+          } else if (!isFirstRound) {
+            showToast(`🎯 Raund ${g.roundNum} başladı! Hədəf: 365 xal`);
+          }
+        }
+      }
+
+      function initDominoMatch(oppNames) {
+        if (state.silver >= state.bet) {
+          state.silver -= state.bet;
+          saveAll();
+        }
+
+        const opponents = oppNames.map((name, idx) => ({ id: idx + 1, name, hand: [], score: 0 }));
+        const targetScore = state.mode === 'telefon' ? 365 : 101;
+
+        state.game = {
+          bazar: [],
+          playerHand: [],
+          opponents,
+          board: [],
+          leftEnd: null,
+          rightEnd: null,
+          turn: 0,
+          playerScore: 0,
+          roundNum: 1,
+          targetScore,
+          roundOver: false,
+          consecutivePasses: 0
+        };
 
         document.getElementById('hud-mode').textContent = `${state.mode === 'telefon' ? 'Telefon 365' : 'Klassik 101'} • ${state.playersCount === 2 ? '⚔️ 1x1' : state.playersCount === 3 ? '🔥 Hərə özünə' : '🤝 2x2 Komanda'}`;
         document.getElementById('sum5-badge').style.display = state.mode === 'telefon' ? 'inline' : 'none';
 
-        if (state.mode === 'classic') {
-          const starter = findClassic101Starter(playerHand, opponents);
-          const sName = starter.actorIdx === 0 ? 'Sən' : opponents[starter.actorIdx - 1].name;
-          showToast(`🎯 Klassik 101: ${sName} (${starter.tile[0]}-${starter.tile[1]}) ilə başladı!`);
-          placeTileOnBoard(starter.actorIdx, starter.tileIdx, 'right');
-        } else {
-          renderGame();
-        }
+        dealNewRound(true, 0);
       }
 
       function canPlayTile(tile) {
         const g = state.game;
+        if (!g || g.roundOver) return false;
         if (g.board.length === 0) return true;
         return tile[0] === g.leftEnd || tile[1] === g.leftEnd || tile[0] === g.rightEnd || tile[1] === g.rightEnd;
       }
@@ -2374,13 +2423,14 @@
         const g = state.game;
         if (!g) return;
 
+        const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
         if (state.playersCount === 4 && g.opponents.length >= 3) {
           const ourTeamScore = g.playerScore + (g.opponents[1]?.score || 0);
           const oppTeamScore = (g.opponents[0]?.score || 0) + (g.opponents[2]?.score || 0);
-          document.getElementById('hud-score').textContent = `🤝 Bizim Komanda: ${ourTeamScore} | Rəqib Komanda: ${oppTeamScore}`;
+          document.getElementById('hud-score').textContent = `R${g.roundNum} (${target}) • 🤝 Biz: ${ourTeamScore} | Rəqib: ${oppTeamScore}`;
         } else {
           const oppScoreText = g.opponents.map(o => `${o.name}: ${o.score}`).join(' | ');
-          document.getElementById('hud-score').textContent = `Sən: ${g.playerScore} | ${oppScoreText}`;
+          document.getElementById('hud-score').textContent = `R${g.roundNum} (${target}) • Sən: ${g.playerScore} | ${oppScoreText}`;
         }
 
         document.getElementById('opp-bar').innerHTML = g.opponents.map((o, idx) => {
@@ -2390,6 +2440,7 @@
           <div class="opp-chip ${g.turn === idx + 1 ? 'turn-active' : ''}" style="${isPartner ? 'border-color:rgba(16,185,129,0.55);' : ''}">
             <span>${state.isBotGame ? '🤖' : '👤'} ${o.name}${roleTag}</span>
             <span style="color:var(--gold); font-weight:800;">🁣 ${o.hand.length}</span>
+            <span style="color:#38bdf8; font-weight:800; font-size:11px;">(${o.score})</span>
           </div>
         `;}).join('');
 
@@ -2412,12 +2463,14 @@
         requestAnimationFrame(fitBoardChainToViewport);
 
         document.getElementById('bazar-count').textContent = g.bazar.length;
-        const isPlayerTurn = g.turn === 0;
+        const isPlayerTurn = g.turn === 0 && !g.roundOver;
         const hasPlayable = g.playerHand.some(canPlayTile);
 
-        document.getElementById('turn-status').textContent = isPlayerTurn
-          ? '🟢 Sənin növbəndir (Sürüşdür və ya toxun)'
-          : `⏳ ${g.opponents[g.turn - 1].name} düşünür...`;
+        document.getElementById('turn-status').textContent = g.roundOver
+          ? '⏳ Növbəti əl paylanır...'
+          : isPlayerTurn
+            ? `🟢 Sənin növbəndir (Xalın: ${g.playerScore}/${target})`
+            : `⏳ ${g.opponents[g.turn - 1].name} düşünür...`;
 
         document.getElementById('btn-bazar').style.display = (isPlayerTurn && !hasPlayable && g.bazar.length > 0) ? 'inline-flex' : 'none';
         document.getElementById('btn-pass').style.display = (isPlayerTurn && !hasPlayable && g.bazar.length === 0) ? 'inline-flex' : 'none';
@@ -2507,6 +2560,7 @@
 
       function handlePlayerTileClick(idx) {
         const g = state.game;
+        if (!g || g.roundOver) return;
         const tile = g.playerHand[idx];
         if (g.board.length === 0) return placeTileOnBoard(0, idx, 'right');
         const fitsLeft = tile[0] === g.leftEnd || tile[1] === g.leftEnd;
@@ -2529,8 +2583,50 @@
         }
       };
 
+      function getActorName(actorIdx) {
+        const g = state.game;
+        return actorIdx === 0 ? 'Sən' : g.opponents[actorIdx - 1].name;
+      }
+
+      function addScoreToActor(actorIdx, pts) {
+        const g = state.game;
+        if (pts <= 0) return;
+        if (actorIdx === 0) g.playerScore += pts;
+        else g.opponents[actorIdx - 1].score += pts;
+      }
+
+      function getActorScore(actorIdx) {
+        const g = state.game;
+        if (state.playersCount === 4 && g.opponents.length >= 3) {
+          if (actorIdx === 0 || actorIdx === 2) {
+            return g.playerScore + (g.opponents[1]?.score || 0);
+          }
+          return (g.opponents[0]?.score || 0) + (g.opponents[2]?.score || 0);
+        }
+        return actorIdx === 0 ? g.playerScore : g.opponents[actorIdx - 1].score;
+      }
+
+      function checkOverallWinner() {
+        const g = state.game;
+        const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
+        const totalActors = 1 + g.opponents.length;
+        let bestActor = -1;
+        let bestScore = -1;
+        for (let i = 0; i < totalActors; i++) {
+          const sc = getActorScore(i);
+          if (sc >= target && sc > bestScore) {
+            bestScore = sc;
+            bestActor = i;
+          }
+        }
+        return bestActor;
+      }
+
       function placeTileOnBoard(actorIdx, tileIdx, side) {
         const g = state.game;
+        if (!g || g.roundOver) return;
+        g.consecutivePasses = 0;
+
         const hand = actorIdx === 0 ? g.playerHand : g.opponents[actorIdx - 1].hand;
         const [x, y] = hand.splice(tileIdx, 1)[0];
 
@@ -2544,42 +2640,77 @@
           else { g.board.push({ a: y, b: x }); g.rightEnd = x; }
         }
 
+        // Telefon 365: 5, 10, 15, 20, 25, 30, 35... xalları gediş zamanı hesablanır və 365-ə çatan dərhal qazanır!
         if (state.mode === 'telefon') {
           const sum = calcTelefonSum();
           if (sum > 0 && sum % 5 === 0) {
-            if (actorIdx === 0) { g.playerScore += sum; showToast(`🎯 +${sum} xal qazandınız!`); }
-            else g.opponents[actorIdx - 1].score += sum;
+            addScoreToActor(actorIdx, sum);
+            const curTotal = getActorScore(actorIdx);
+            if (actorIdx === 0) {
+              showToast(`🎯 +${sum} xal! (Ümumi: ${curTotal}/365)`);
+            } else {
+              showToast(`⚡ ${getActorName(actorIdx)} +${sum} xal aldı! (${curTotal}/365)`);
+            }
+            const winner365 = checkOverallWinner();
+            if (winner365 !== -1) {
+              g.roundOver = true;
+              renderGame();
+              return finishMatch(winner365);
+            }
           }
         }
 
-        if (hand.length === 0) return finishRound(actorIdx);
+        if (hand.length === 0) return finishRound(actorIdx, false);
         if (g.board.length === 1) g.turn = actorIdx;
         advanceTurn();
       }
 
       window.drawFromBazar = function() {
         const g = state.game;
-        if (g.turn !== 0 || g.bazar.length === 0) return;
+        if (!g || g.roundOver || g.turn !== 0 || g.bazar.length === 0) return;
         g.playerHand.push(g.bazar.pop());
         renderGame();
       };
 
       window.passTurn = function() {
-        if (state.game.turn !== 0) return;
+        const g = state.game;
+        if (!g || g.roundOver || g.turn !== 0) return;
         showToast('Pas dediniz');
-        advanceTurn();
+        registerPassAndAdvance();
       };
+
+      function registerPassAndAdvance() {
+        const g = state.game;
+        g.consecutivePasses = (g.consecutivePasses || 0) + 1;
+        const totalActors = 1 + g.opponents.length;
+        // Bütün oyunçular ardıcıl pas dedisə və bazar boşdursa — "Balıq" (bağlı oyun)
+        if (g.bazar.length === 0 && g.consecutivePasses >= totalActors) {
+          let minPips = Infinity;
+          let lowestActor = 0;
+          for (let i = 0; i < totalActors; i++) {
+            const h = i === 0 ? g.playerHand : g.opponents[i - 1].hand;
+            const p = calcHandPipSum(h);
+            if (p < minPips) {
+              minPips = p;
+              lowestActor = i;
+            }
+          }
+          showToast(`🐟 Oyun bağlandı (Balıq)! Ən az xal: ${getActorName(lowestActor)}`);
+          return finishRound(lowestActor, true);
+        }
+        advanceTurn();
+      }
 
       function advanceTurn() {
         const g = state.game;
         g.turn = (g.turn + 1) % (1 + g.opponents.length);
         renderGame();
-        if (g.turn !== 0 && state.isBotGame) setTimeout(() => runBotTurn(g.turn), 800);
+        if (g.turn !== 0 && state.isBotGame && !g.roundOver) setTimeout(() => runBotTurn(g.turn), 800);
       }
 
       function runBotTurn(actorIdx) {
         const g = state.game;
-        if (!g || g.turn !== actorIdx) return;
+        if (!g || g.roundOver || g.turn !== actorIdx) return;
         const bot = g.opponents[actorIdx - 1];
         let playIdx = bot.hand.findIndex(canPlayTile);
         while (playIdx === -1 && g.bazar.length > 0) {
@@ -2592,14 +2723,59 @@
           placeTileOnBoard(actorIdx, playIdx, side);
         } else {
           showToast(`${bot.name} pas dedi`);
-          advanceTurn();
+          registerPassAndAdvance();
         }
       }
 
-      function finishRound(winnerIdx) {
+      function finishRound(roundWinnerIdx, isFish = false) {
         const g = state.game;
+        if (!g || g.roundOver) return;
+        g.roundOver = true;
+
+        const totalActors = 1 + g.opponents.length;
+        let roundPoints = 0;
+        for (let i = 0; i < totalActors; i++) {
+          if (i === roundWinnerIdx) continue;
+          // 2x2 komanda rejimində ortağın əlindəki daşlar rəqib kimi sayılmır
+          if (state.playersCount === 4) {
+            const sameTeam = (roundWinnerIdx % 2) === (i % 2);
+            if (sameTeam) continue;
+          }
+          const h = i === 0 ? g.playerHand : g.opponents[i - 1].hand;
+          roundPoints += calcHandPipSum(h);
+        }
+
+        // Telefon 365-də raund sonu qalan xallar 5-ə yuvarlaqlaşdırılır (ən yaxın 5-lik)
+        if (state.mode === 'telefon') {
+          roundPoints = Math.round(roundPoints / 5) * 5;
+        }
+
+        addScoreToActor(roundWinnerIdx, roundPoints);
+        renderGame();
+
+        const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
+        const totalAfter = getActorScore(roundWinnerIdx);
+        const wName = getActorName(roundWinnerIdx);
+
+        if (totalAfter >= target) {
+          showToast(`🏆 ${wName} +${roundPoints} xal aldı və ${totalAfter} xalla ${target} həddini keçdi!`);
+          return finishMatch(roundWinnerIdx);
+        }
+
+        showToast(`${isFish ? '🐟 Balıq!' : '✅ Əl bitdi!'} ${wName} +${roundPoints} xal aldı (Ümumi: ${totalAfter}/${target}). Növbəti əl başlayır...`);
+        g.roundNum += 1;
+        setTimeout(() => {
+          if (state.game) dealNewRound(false, roundWinnerIdx);
+        }, 2100);
+      }
+
+      function finishMatch(winnerIdx) {
+        const g = state.game;
+        if (!g) return;
         state.stats.played += 1;
+        const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
         const isTeamWin = (state.playersCount === 4 && (winnerIdx === 0 || winnerIdx === 2));
+
         if (winnerIdx === 0 || isTeamWin) {
           const prize = Math.round(state.bet * 1.8);
           state.silver += prize;
@@ -2607,18 +2783,18 @@
           state.stats.rating += 18;
           state.stats.xp += 20;
           const modeLabel = state.playersCount === 4 ? '🤝 2x2 Komanda' : state.playersCount === 3 ? '🔥 Hərə özünə' : '⚔️ 1x1';
-          state.history.unshift(`🏆 Qələbə (+${prize} 🪙) • ${modeLabel}`);
+          state.history.unshift(`🏆 Qələbə (${target} xal • +${prize} 🪙) • ${modeLabel}`);
           showToast(isTeamWin && winnerIdx === 2
-            ? `🤝 Ortağın (${g.opponents[1].name}) əli bitirdi! Komanda Qələbəsi: +${prize} 🪙!`
-            : `🏆 Qələbə! +${prize} Gümüş və +18 Reytinq!`);
+            ? `🤝 Ortağın (${g.opponents[1].name}) ilə ${target} xala çatdınız! Qələbə: +${prize} 🪙!`
+            : `🏆 Təbriklər! ${target} xala çatdınız! +${prize} Gümüş və +18 Reytinq!`);
         } else {
           state.stats.rating = Math.max(1000, state.stats.rating - 10);
-          state.history.unshift(`😔 Məğlubiyyət (-${state.bet} 🪙) • ${g.opponents[winnerIdx - 1].name}`);
-          showToast(`😔 ${g.opponents[winnerIdx - 1].name} bu əli qazandı!`);
+          state.history.unshift(`😔 Məğlubiyyət (${target} xal • -${state.bet} 🪙) • ${g.opponents[winnerIdx - 1].name}`);
+          showToast(`😔 ${g.opponents[winnerIdx - 1].name} ${target} xala çataraq oyunu qazandı!`);
         }
         saveAll();
         renderHistoryModal();
-        setTimeout(() => { state.game = null; switchScreen('screen-menu'); }, 2200);
+        setTimeout(() => { state.game = null; switchScreen('screen-menu'); }, 2600);
       }
 
       function renderHistoryModal() {
