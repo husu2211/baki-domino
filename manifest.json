@@ -1,0 +1,15 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "fullscreen",
+  "name": "Baki Domino",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Baki Domino",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "Onlayn multiplayer domino oyunu.",
+  "categories": [
+    "games"
+  ]
+}
