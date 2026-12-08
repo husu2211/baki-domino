@@ -3795,19 +3795,14 @@
         registerMySocialProfile();
       };
 
-      const _origSetFirebase = window._bdBridge.setFirebase;
-      window._bdBridge.setFirebase = function(fbApi) {
-        _origSetFirebase(fbApi);
-        if (state.user && state.user.uid !== 'guest') {
-          subscribeToSocialRealtime();
-        }
-      };
-
       // Expose internal bridge for async Firebase module
       window._bdBridge = {
         setFirebase(fbApi) {
           state.fb = fbApi;
           if (savedUser) subscribeToLiveRooms();
+          if (state.user && state.user.uid !== 'guest') {
+            subscribeToSocialRealtime();
+          }
         },
         onGoogleAuthUser(u) {
           saveUserSession({
@@ -3861,7 +3856,6 @@
       console.warn("Firebase local/offline rejimdə keçildi:", err);
     }
   </script>
-
   <!-- =========================================================================
        PURE ADDITIVE MODULE: DOSTLUQ ATMAQ, ŞƏXSİ ÇAT & CANLI SƏSLİ DANIŞIQ
        (Orijinal kodun heç bir sətrinə toxunulmayıb — yalnız üzərinə əlavə olunub)
