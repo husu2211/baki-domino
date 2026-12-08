@@ -912,6 +912,64 @@
       z-index: 6;
     }
 
+
+    /* LUXURY NEW TILES */
+    .tile-emerald-royal { background: linear-gradient(145deg, #10b981, #064e3b); color: #fef08a; border: 1.5px solid #6ee7b7; }
+    .tile-amethyst { background: linear-gradient(145deg, #7e22ce, #3b0764); color: #f3e8ff; border: 1.5px solid #d8b4fe; }
+    .tile-lava { background: linear-gradient(145deg, #dc2626, #450a0a); color: #fde047; border: 1.5px solid #f97316; }
+    .tile-pearl { background: linear-gradient(145deg, #fdf4ff, #e2e8f0); color: #312e81; border: 1.5px solid #c7d2fe; }
+    .tile-bronze-age { background: linear-gradient(145deg, #b45309, #451a03); color: #fef3c7; border: 1.5px solid #f59e0b; }
+    .tile-sapphire { background: linear-gradient(145deg, #1d4ed8, #172554); color: #bae6fd; border: 1.5px solid #60a5fa; }
+    .tile-jade { background: linear-gradient(145deg, #34d399, #065f46); color: #ffffff; border: 1.5px solid #a7f3d0; }
+    .tile-carbon { background: linear-gradient(145deg, #27272a, #09090b); color: #38bdf8; border: 1.5px solid #0284c7; }
+    .tile-khari-bulbul { background: linear-gradient(135deg, #4c1d95 0%, #be185d 55%, #f59e0b 100%); color: #fffbeb; border: 1.5px solid #fde047; }
+    .tile-shirvanshah { background: linear-gradient(145deg, #d97706, #78350f); color: #fffbeb; border: 2px solid #fde047; box-shadow: 0 0 12px rgba(250,204,21,0.5); }
+
+    /* LUXURY NEW FRAMES */
+    .avatar-frame.frame-diamond-ring { border-color: #bae6fd; box-shadow: 0 0 18px rgba(186, 230, 253, 0.95), inset 0 0 8px rgba(56, 189, 248, 0.7); }
+    .avatar-frame.frame-fire { border-color: #f97316; box-shadow: 0 0 18px rgba(249, 115, 22, 0.9), inset 0 0 8px rgba(239, 68, 68, 0.7); }
+    .avatar-frame.frame-khari { border-color: #f472b6; box-shadow: 0 0 18px rgba(244, 114, 182, 0.9), inset 0 0 8px rgba(192, 132, 252, 0.7); }
+    .avatar-frame.frame-carpet { border-color: #e11d48; box-shadow: 0 0 18px rgba(225, 29, 72, 0.9), inset 0 0 8px rgba(250, 204, 21, 0.6); }
+    .avatar-frame.frame-obsidian { border-color: #94a3b8; box-shadow: 0 0 18px rgba(148, 163, 184, 0.85), inset 0 0 10px #000000; }
+    .avatar-frame.frame-sultan { border-color: #facc15; box-shadow: 0 0 22px rgba(250, 204, 21, 1), inset 0 0 10px rgba(217, 119, 6, 0.8); }
+    .avatar-frame.frame-samovar { border-color: #fbbf24; box-shadow: 0 0 18px rgba(251, 191, 36, 0.85); }
+    .avatar-frame.frame-sapphire-ring { border-color: #3b82f6; box-shadow: 0 0 18px rgba(59, 130, 246, 0.95); }
+
+    /* MINI TABLE PREVIEW BOX IN SHOP */
+    .mini-table-preview {
+      width: 68px;
+      height: 44px;
+      border-radius: 10px;
+      margin: 4px auto 6px;
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      box-shadow: 0 5px 12px rgba(0,0,0,0.55), inset 0 0 10px rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .mini-table-preview::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 7px;
+      border: 1px dashed rgba(255,255,255,0.28);
+      pointer-events: none;
+    }
+    .badge-azn {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #ffffff;
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 6px;
+      letter-spacing: 0.2px;
+    }
+
     /* Chat */
     .chat-box {
       display: flex;
@@ -1505,16 +1563,24 @@
       </div>
 
       <div class="room-row">
-        <div><b>💎 100 Kristal + 2.500 🪙</b><div style="font-size:11px; color:var(--text-muted);">Başlanğıc paketi</div></div>
-        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('100 Kristal + 2.500 Gümüş', '2 AZN')">2 AZN (M10)</button>
+        <div><b>💎 250 Kristal + 5.000 🪙</b><div style="font-size:11px; color:var(--text-muted);">Başlanğıc paketi</div></div>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('250 Kristal + 5.000 Gümüş', '10 AZN')">10 AZN (M10)</button>
       </div>
       <div class="room-row">
-        <div><b>💎 500 Kristal + 15.000 🪙</b><div style="font-size:11px; color:var(--emerald);">Ən çox seçilən VIP paket</div></div>
-        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('500 Kristal + 15.000 Gümüş', '8 AZN')">8 AZN (M10)</button>
+        <div><b>💎 500 Kristal + 12.000 🪙</b><div style="font-size:11px; color:#38bdf8;">Populyar paket</div></div>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('500 Kristal + 12.000 Gümüş', '20 AZN')">20 AZN (M10)</button>
       </div>
       <div class="room-row">
-        <div><b>💎 1.500 Kristal + 50.000 🪙</b><div style="font-size:11px; color:var(--gold);">Çayxana Ağası paketi</div></div>
-        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('1.500 Kristal + 50.000 Gümüş', '20 AZN')">20 AZN (M10)</button>
+        <div><b>💎 1.500 Kristal + 40.000 🪙</b><div style="font-size:11px; color:var(--emerald);">VIP Çayxana paketi</div></div>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('1.500 Kristal + 40.000 Gümüş', '30 AZN')">30 AZN (M10)</button>
+      </div>
+      <div class="room-row">
+        <div><b>💎 5.000 Kristal + 150.000 🪙</b><div style="font-size:11px; color:#c084fc;">Elit Kolleksiya paketi</div></div>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('5.000 Kristal + 150.000 Gümüş', '50 AZN')">50 AZN (M10)</button>
+      </div>
+      <div class="room-row" style="border-color:var(--gold);">
+        <div><b>👑 10.000 Kristal + 350.000 🪙</b><div style="font-size:11px; color:var(--gold);">Şah İmperator paketi (Maksimum)</div></div>
+        <button type="button" class="btn btn-gold btn-sm" onclick="openM10Payment('10.000 Kristal + 350.000 Gümüş', '100 AZN')">100 AZN (M10)</button>
       </div>
 
       <div class="card-box" style="margin-top:10px;">
@@ -1687,42 +1753,62 @@
 
       const SHOP_ITEMS = {
         tiles: [
-          { id: 'tile-classic', name: 'Klassik', currency: 'silver', price: 0, cssClass: 'tile-classic', isNew: false },
-          { id: 'tile-vatan', name: 'Vətən 🇦🇿', currency: 'silver', price: 2500, cssClass: 'tile-vatan', isNew: true },
-          { id: 'tile-shebeke', name: 'Şəki Şəbəkə', currency: 'silver', price: 3500, cssClass: 'tile-shebeke', isNew: true },
-          { id: 'tile-neft', name: 'Qara Qızıl', currency: 'silver', price: 4500, cssClass: 'tile-neft', isNew: true },
-          { id: 'tile-shushe', name: 'Büllur Şüşə', currency: 'silver', price: 6000, cssClass: 'tile-shushe', isNew: true },
-          { id: 'tile-diva', name: 'Məxmər Diva', currency: 'silver', price: 6500, cssClass: 'tile-diva', isNew: true },
-          { id: 'tile-kiber', name: 'Kiber Zümrüd', currency: 'silver', price: 8000, cssClass: 'tile-kiber', isNew: true },
-          { id: 'tile-ottoman', name: 'Osmanlı İpəyi', currency: 'silver', price: 12000, cssClass: 'tile-ottoman', isNew: true, isAntikvar: true },
-          { id: 'tile-ruby', name: 'Şah Yaqutu', currency: 'gold', price: 120, cssClass: 'tile-ruby', isNew: true, isAntikvar: true },
-          { id: 'tile-ivory-antique', name: 'Fil Sümüyü (1890)', currency: 'gold', price: 250, cssClass: 'tile-ivory-antique', isNew: true, isAntikvar: true },
-          { id: 'tile-shah-gold', name: '24K Xalis Qızıl', currency: 'gold', price: 450, cssClass: 'tile-shah-gold', isNew: true, isAntikvar: true },
-          { id: 'tile-diamond', name: 'Brilyant Dəst', currency: 'gold', price: 800, cssClass: 'tile-diamond', isNew: true, isAntikvar: true }
+          { id: 'tile-classic', name: 'Klassik Ağ', currency: 'silver', price: 0, cssClass: 'tile-classic', isNew: false },
+          { id: 'tile-vatan', name: 'Azərbaycan 🇦🇿', currency: 'silver', price: 6500, cssClass: 'tile-vatan', isNew: true },
+          { id: 'tile-shebeke', name: 'Şəki Şəbəkə', currency: 'silver', price: 9500, cssClass: 'tile-shebeke', isNew: true },
+          { id: 'tile-neft', name: 'Qara Qızıl', currency: 'silver', price: 12000, cssClass: 'tile-neft', isNew: true },
+          { id: 'tile-shushe', name: 'Büllur Şüşə', currency: 'silver', price: 15000, cssClass: 'tile-shushe', isNew: true },
+          { id: 'tile-diva', name: 'Məxmər Diva', currency: 'silver', price: 18000, cssClass: 'tile-diva', isNew: true },
+          { id: 'tile-kiber', name: 'Kiber Zümrüd', currency: 'silver', price: 22000, cssClass: 'tile-kiber', isNew: true },
+          { id: 'tile-carbon', name: 'Karbon Fiber', currency: 'silver', price: 28000, cssClass: 'tile-carbon', isNew: true },
+          { id: 'tile-pearl', name: 'Xəzər Mirvarisi', currency: 'silver', price: 35000, cssClass: 'tile-pearl', isNew: true },
+          { id: 'tile-bronze-age', name: 'Qədim Tunc', currency: 'gold', price: 250, cssClass: 'tile-bronze-age', isNew: true },
+          { id: 'tile-emerald-royal', name: 'Kral Zümrüdü', currency: 'gold', price: 450, cssClass: 'tile-emerald-royal', isNew: true },
+          { id: 'tile-sapphire', name: 'Göy Safir', currency: 'gold', price: 700, cssClass: 'tile-sapphire', isNew: true },
+          { id: 'tile-amethyst', name: 'Şah Ametisti', currency: 'gold', price: 950, cssClass: 'tile-amethyst', isNew: true },
+          { id: 'tile-lava', name: 'Odlar Yurdu Alovu', currency: 'gold', price: 1300, cssClass: 'tile-lava', isNew: true },
+          { id: 'tile-ottoman', name: 'Osmanlı İpəyi', currency: 'gold', price: 1800, cssClass: 'tile-ottoman', isNew: true, isAntikvar: true },
+          { id: 'tile-khari-bulbul', name: 'Xarıbülbül Özəl', currency: 'gold', price: 2500, cssClass: 'tile-khari-bulbul', isNew: true, isAntikvar: true },
+          { id: 'tile-ruby', name: 'Şah Yaqutu', currency: 'gold', price: 3200, cssClass: 'tile-ruby', isNew: true, isAntikvar: true },
+          { id: 'tile-ivory-antique', name: 'Fil Sümüyü (1890)', currency: 'gold', price: 4500, cssClass: 'tile-ivory-antique', isNew: true, isAntikvar: true },
+          { id: 'tile-shirvanshah', name: 'Şirvanşah Qızılı', currency: 'gold', price: 6500, cssClass: 'tile-shirvanshah', isNew: true, isAntikvar: true },
+          { id: 'tile-shah-gold', name: '24K Xalis Qızıl', currency: 'gold', price: 8500, cssClass: 'tile-shah-gold', isNew: true, isAntikvar: true },
+          { id: 'tile-diamond', name: 'İmperator Brilyant', currency: 'gold', price: 12000, cssClass: 'tile-diamond', isNew: true, isAntikvar: true }
         ],
         tables: [
-          { id: 'table-emerald', name: 'Yaşıl Çayxana', currency: 'silver', price: 0, icon: '🟩', css: 'radial-gradient(circle at center, #145338 0%, #092c1d 75%, #051910 100%)', isNew: false },
-          { id: 'table-royal-blue', name: 'Kral Göyü', currency: 'silver', price: 4500, icon: '🟦', css: 'radial-gradient(circle at center, #1d4ed8 0%, #0f296e 75%, #061236 100%)', isNew: true },
-          { id: 'table-wood', name: 'Qoz Taxtası', currency: 'silver', price: 7500, icon: '🟫', css: 'radial-gradient(circle at center, #52341d 0%, #2b1a0e 75%, #140b05 100%)', isNew: true },
-          { id: 'table-carpet', name: 'Qarabağ Xalçası', currency: 'silver', price: 15000, icon: '🟥', css: 'radial-gradient(circle at center, #881337 0%, #4c0519 75%, #1f020a 100%)', isNew: true, isAntikvar: true },
-          { id: 'table-marble', name: 'İçərişəhər Mərməri', currency: 'gold', price: 180, icon: '🏛️', css: 'radial-gradient(circle at center, #334155 0%, #1e293b 75%, #090d16 100%)', isNew: true, isAntikvar: true },
-          { id: 'table-palace', name: 'Şirvanşahlar Sarayı', currency: 'gold', price: 400, icon: '👑', css: 'radial-gradient(circle at center, #78350f 0%, #451a03 75%, #1c0a00 100%)', isNew: true, isAntikvar: true }
+          { id: 'table-emerald', name: 'Yaşıl Çayxana', currency: 'silver', price: 0, icon: '🫖', borderStyle: '#eab308', css: 'radial-gradient(circle at center, #145338 0%, #092c1d 75%, #051910 100%)', isNew: false },
+          { id: 'table-royal-blue', name: 'Kral Məxməri', currency: 'silver', price: 15000, icon: '💠', borderStyle: '#38bdf8', css: 'radial-gradient(circle at center, #1d4ed8 0%, #0f296e 75%, #061236 100%)', isNew: true },
+          { id: 'table-wood', name: 'Qədim Qoz Taxtası', currency: 'silver', price: 25000, icon: '🪵', borderStyle: '#d97706', css: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 14px, transparent 14px, transparent 28px), radial-gradient(circle at center, #6b3e1e 0%, #3b200d 75%, #1a0d04 100%)', isNew: true },
+          { id: 'table-baku-night', name: 'Bakı Gecələri (Alov)', currency: 'gold', price: 500, icon: '🔥', borderStyle: '#f97316', css: 'radial-gradient(circle at 20% 20%, rgba(56,189,248,0.28), transparent 45%), radial-gradient(circle at 80% 80%, rgba(249,115,22,0.28), transparent 45%), radial-gradient(circle at center, #1e1b4b 0%, #090d16 85%)', isNew: true },
+          { id: 'table-carpet', name: 'Qarabağ Xalçası VIP', currency: 'gold', price: 1500, icon: '🧶', borderStyle: '#fde047', aznPrice: '30 AZN', css: 'repeating-radial-gradient(circle at center, transparent 0, transparent 18px, rgba(250,204,21,0.12) 19px, transparent 20px), radial-gradient(circle at center, #9f1239 0%, #581c36 55%, #270410 100%)', isNew: true, isAntikvar: true },
+          { id: 'table-marble', name: 'İçərişəhər Ağ Mərmər', currency: 'gold', price: 1500, icon: '🏛️', borderStyle: '#e2e8f0', aznPrice: '30 AZN', css: 'linear-gradient(135deg, rgba(255,255,255,0.14) 0%, transparent 40%, rgba(255,255,255,0.1) 70%, transparent 100%), radial-gradient(circle at center, #475569 0%, #1e293b 70%, #090d16 100%)', isNew: true, isAntikvar: true },
+          { id: 'table-emerald-gold', name: 'Zümrüd & Qızıl Lüks', currency: 'gold', price: 5000, icon: '💎', borderStyle: '#facc15', aznPrice: '50 AZN', css: 'radial-gradient(circle at center, #059669 0%, #064e3b 55%, #022c22 85%, #422006 100%)', isNew: true, isAntikvar: true },
+          { id: 'table-palace', name: 'Şirvanşahlar Qızıl Taxtı', currency: 'gold', price: 5000, icon: '👑', borderStyle: '#fde047', aznPrice: '50 AZN', css: 'repeating-linear-gradient(45deg, rgba(250,204,21,0.08) 0px, rgba(250,204,21,0.08) 10px, transparent 10px, transparent 22px), radial-gradient(circle at center, #92400e 0%, #451a03 70%, #1c0a00 100%)', isNew: true, isAntikvar: true },
+          { id: 'table-shah-imperator', name: 'Şah İmperator Brilyant Masası', currency: 'gold', price: 10000, icon: '🏆', borderStyle: '#fffbeb', aznPrice: '100 AZN', css: 'radial-gradient(circle at 50% 50%, rgba(253,224,71,0.32) 0%, rgba(180,83,9,0.45) 42%, rgba(30,27,75,0.92) 78%, #020617 100%)', isNew: true, isAntikvar: true }
         ],
         frames: [
           { id: 'frame-royal', name: 'Qızıl Tac', currency: 'silver', price: 0, icon: '👑', frameClass: 'frame-royal', isNew: false },
-          { id: 'frame-emerald', name: 'Zümrüd Halqa', currency: 'silver', price: 3500, icon: '💚', frameClass: 'frame-emerald', isNew: true },
-          { id: 'frame-neon', name: 'Kiber Neon', currency: 'silver', price: 6000, icon: '💠', frameClass: 'frame-neon', isNew: true },
-          { id: 'frame-ruby', name: 'Şah Yaqutu', currency: 'gold', price: 150, icon: '♦️', frameClass: 'frame-ruby', isNew: true, isAntikvar: true },
-          { id: 'frame-imperial', name: 'İmperator Qızılı', currency: 'gold', price: 320, icon: '⚜️', frameClass: 'frame-imperial', isNew: true, isAntikvar: true },
-          { id: 'frame-antikvar', name: 'Qədim Sikkə (XIX əsr)', currency: 'gold', price: 650, icon: '🪙', frameClass: 'frame-antikvar', isNew: true, isAntikvar: true }
+          { id: 'frame-emerald', name: 'Zümrüd Halqa', currency: 'silver', price: 7500, icon: '💚', frameClass: 'frame-emerald', isNew: true },
+          { id: 'frame-neon', name: 'Kiber Neon', currency: 'silver', price: 12000, icon: '💠', frameClass: 'frame-neon', isNew: true },
+          { id: 'frame-obsidian', name: 'Qara Obsidiyan', currency: 'silver', price: 18000, icon: '🖤', frameClass: 'frame-obsidian', isNew: true },
+          { id: 'frame-sapphire-ring', name: 'Göy Safir Halqa', currency: 'gold', price: 250, icon: '🔷', frameClass: 'frame-sapphire-ring', isNew: true },
+          { id: 'frame-fire', name: 'Odlar Alovu', currency: 'gold', price: 500, icon: '🔥', frameClass: 'frame-fire', isNew: true },
+          { id: 'frame-khari', name: 'Xarıbülbül Çələngi', currency: 'gold', price: 850, icon: '🌺', frameClass: 'frame-khari', isNew: true, isAntikvar: true },
+          { id: 'frame-carpet', name: 'Qarabağ Naxışı', currency: 'gold', price: 1200, icon: '🧶', frameClass: 'frame-carpet', isNew: true, isAntikvar: true },
+          { id: 'frame-ruby', name: 'Şah Yaqutu', currency: 'gold', price: 1800, icon: '♦️', frameClass: 'frame-ruby', isNew: true, isAntikvar: true },
+          { id: 'frame-samovar', name: 'Qızıl Samovar', currency: 'gold', price: 2500, icon: '🫖', frameClass: 'frame-samovar', isNew: true, isAntikvar: true },
+          { id: 'frame-imperial', name: 'İmperator Qızılı', currency: 'gold', price: 3500, icon: '⚜️', frameClass: 'frame-imperial', isNew: true, isAntikvar: true },
+          { id: 'frame-diamond-ring', name: 'Brilyant Üzük', currency: 'gold', price: 5000, icon: '💍', frameClass: 'frame-diamond-ring', isNew: true, isAntikvar: true },
+          { id: 'frame-antikvar', name: 'Qədim Sikkə (XIX əsr)', currency: 'gold', price: 7500, icon: '🪙', frameClass: 'frame-antikvar', isNew: true, isAntikvar: true },
+          { id: 'frame-sultan', name: 'Mütləq Şah Tacı', currency: 'gold', price: 10000, icon: '🏆', frameClass: 'frame-sultan', isNew: true, isAntikvar: true }
         ],
         antikvar: [
-          { id: 'ant-samovar', name: 'Tula Mis Samovarı (1885)', currency: 'gold', price: 300, icon: '🫖', isNew: true, isAntikvar: true },
-          { id: 'ant-armudu', name: 'Qızıl İşləməli Armudu', currency: 'gold', price: 220, icon: '🥃', isNew: true, isAntikvar: true },
-          { id: 'ant-tesbeh', name: 'Kəhrəba Təsbeh (33-lük)', currency: 'gold', price: 480, icon: '📿', isNew: true, isAntikvar: true },
-          { id: 'ant-sandiq', name: 'Sədəfli Domino Sandığı', currency: 'gold', price: 750, icon: '🧳', isNew: true, isAntikvar: true },
-          { id: 'ant-xencer', name: 'Gümüş Qədim Xəncər', currency: 'gold', price: 950, icon: '🗡️', isNew: true, isAntikvar: true },
-          { id: 'ant-muhur', name: 'Şah Möhürü (Nadir)', currency: 'gold', price: 1500, icon: '🏺', isNew: true, isAntikvar: true }
+          { id: 'ant-armudu', name: 'Qızıl İşləməli Armudu', currency: 'gold', price: 600, icon: '🥃', isNew: true, isAntikvar: true },
+          { id: 'ant-samovar', name: 'Tula Mis Samovarı (1885)', currency: 'gold', price: 1200, icon: '🫖', isNew: true, isAntikvar: true },
+          { id: 'ant-tesbeh', name: 'Kəhrəba Təsbeh (33-lük)', currency: 'gold', price: 2000, icon: '📿', isNew: true, isAntikvar: true },
+          { id: 'ant-sandiq', name: 'Sədəfli Domino Sandığı', currency: 'gold', price: 3500, icon: '🧳', isNew: true, isAntikvar: true },
+          { id: 'ant-xencer', name: 'Gümüş Qədim Xəncər', currency: 'gold', price: 5000, icon: '🗡️', isNew: true, isAntikvar: true },
+          { id: 'ant-muhur', name: 'Şah Möhürü (Nadir)', currency: 'gold', price: 10000, icon: '🏺', isNew: true, isAntikvar: true }
         ]
       };
 
@@ -1964,24 +2050,30 @@
           let previewHtml = '';
           if (cat === 'tiles') {
             previewHtml = `<div class="mini-tile-preview ${it.cssClass}"><div style="font-size:9px; font-weight:900;">• •</div><div style="height:1px; background:currentColor; opacity:0.4;"></div><div style="font-size:9px; font-weight:900;">• •</div></div>`;
+          } else if (cat === 'tables') {
+            previewHtml = `<div class="mini-table-preview" style="background:${it.css}; border-color:${it.borderStyle || '#eab308'};"><span style="font-size:18px; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.8));">${it.icon}</span></div>`;
+          } else if (cat === 'frames') {
+            previewHtml = `<div class="avatar-frame ${it.frameClass}" style="width:44px; height:44px; font-size:20px; margin:4px auto 6px;">${it.icon}</div>`;
           } else {
             previewHtml = `<div style="font-size:32px; margin:6px 0;">${it.icon}</div>`;
           }
 
-          const priceBadge = it.currency === 'gold'
-            ? `${it.price.toLocaleString('az-AZ')} 💎`
-            : `${it.price.toLocaleString('az-AZ')} 🪙`;
+          const priceBadge = it.aznPrice
+            ? `${it.price.toLocaleString('az-AZ')} 💎 (${it.aznPrice})`
+            : it.currency === 'gold'
+              ? `${it.price.toLocaleString('az-AZ')} 💎`
+              : `${it.price.toLocaleString('az-AZ')} 🪙`;
 
-          let statusText = equipped ? `<span style="color:var(--emerald); font-weight:800; font-size:11px;">seçilib</span>`
+          let statusText = equipped ? `<span style="color:var(--emerald); font-weight:800; font-size:11px;">✓ seçilib</span>`
             : owned ? `<span style="color:var(--text-muted); font-size:11px;">sizdə var</span>`
-            : `<span style="color:var(--gold-light); font-weight:800; font-size:11.5px;">${priceBadge}</span>`;
+            : `<span style="color:var(--gold-light); font-weight:800; font-size:10.5px;">${priceBadge}</span>`;
 
           return `
             <div class="visual-item-card ${equipped ? 'equipped' : ''}" onclick="handleShopItemClick('${cat}', '${it.id}')">
-              ${it.isAntikvar ? '<span class="badge-antikvar">Antikvar</span>' : ''}
+              ${it.aznPrice ? `<span class="badge-azn">${it.aznPrice}</span>` : (it.isAntikvar ? '<span class="badge-antikvar">Antikvar</span>' : '')}
               ${it.isNew ? '<span class="badge-new">Yeni</span>' : ''}
               ${previewHtml}
-              <div style="font-weight:800; font-size:11.5px; line-height:1.2;">${it.name}</div>
+              <div style="font-weight:800; font-size:11px; line-height:1.2;">${it.name}</div>
               ${statusText}
             </div>
           `;
@@ -2032,8 +2124,12 @@
           const key = cat === 'tiles' ? 'tile' : cat === 'tables' ? 'table' : cat === 'frames' ? 'frame' : 'antikvar';
           const eq = state.equipped[key] === it.id;
           const preview = it.cssClass
-            ? `<div class="mini-tile-preview ${it.cssClass}"></div>`
-            : `<div style="font-size:30px; margin:6px 0;">${it.icon}</div>`;
+            ? `<div class="mini-tile-preview ${it.cssClass}"><div style="font-size:9px; font-weight:900;">• •</div><div style="height:1px; background:currentColor; opacity:0.4;"></div><div style="font-size:9px; font-weight:900;">• •</div></div>`
+            : it.css
+              ? `<div class="mini-table-preview" style="background:${it.css}; border-color:${it.borderStyle || '#eab308'};"><span style="font-size:18px;">${it.icon}</span></div>`
+              : it.frameClass
+                ? `<div class="avatar-frame ${it.frameClass}" style="width:44px; height:44px; font-size:20px; margin:4px auto 6px;">${it.icon}</div>`
+                : `<div style="font-size:30px; margin:6px 0;">${it.icon}</div>`;
           return `
             <div class="visual-item-card ${eq ? 'equipped' : ''}" onclick="handleShopItemClick('${cat}','${it.id}')">
               ${it.isAntikvar ? '<span class="badge-antikvar">Antikvar</span>' : ''}
