@@ -1516,7 +1516,7 @@
       <div style="font-size:12.5px; color:#cbd5e1; line-height:1.5;">
         <p style="margin-bottom:8px;"><b>1. Klassik 101:</b> Oyun ən kiçik qoşa daşla (<b>1-1</b>, yoxdursa <b>2-2</b>, <b>3-3</b>...) başlayır. Əlindəki daşları ilk bitirən raundu qazanır.</p>
         <p style="margin-bottom:8px;"><b>2. Telefon 365 (5-lik):</b> İstənilən daşla başlanır. Hər gedişdən sonra zəncirin sol və sağ uclarının cəmi <b>5-ə bölünürsə</b> (5, 10, 15, 20...), həmin xal dərhal hesabına yazılır.</p>
-        <p><b>3. İdarəetmə:</b> Daşı barmağınla sürüşdürüb masanın sol və ya sağ ucuna buraxa bilərsən, ya da üzərinə bir dəfə toxuna bilərsən.</p>
+        <p><b>3. İdarəetmə:</b> Daşı barmağınla tutub masanın sol və ya sağ ucuna sürüşdürərək buraxmalısan.</p>
       </div>
     </div>
   </div>
@@ -2346,21 +2346,27 @@
         g.rightEnd = null;
         g.roundOver = false;
         g.consecutivePasses = 0;
+        g.requiredFirstTile = null;
 
         if (state.mode === 'classic') {
           const starter = findClassic101Starter(g.playerHand, g.opponents);
+          g.turn = starter.actorIdx;
+          g.requiredFirstTile = [starter.tile[0], starter.tile[1]];
           const sName = starter.actorIdx === 0 ? 'Sən' : g.opponents[starter.actorIdx - 1].name;
-          showToast(`🎯 Raund ${g.roundNum} (101-ə qədər): ${sName} (${starter.tile[0]}-${starter.tile[1]}) ilə başladı!`);
-          placeTileOnBoard(starter.actorIdx, starter.tileIdx, 'right');
-        } else {
-          if (nextStarterIdx !== null) {
-            g.turn = nextStarterIdx;
+          renderGame();
+          if (starter.actorIdx === 0) {
+            showToast(`🎯 Raund ${g.roundNum}: (${starter.tile[0]}-${starter.tile[1]}) səndədir! Barmağınla masaya sürüşdür.`);
           } else {
-            g.turn = 0;
+            showToast(`🎯 Raund ${g.roundNum}: ${sName} (${starter.tile[0]}-${starter.tile[1]}) ilə başlayır...`);
+            if (state.isBotGame) {
+              setTimeout(() => runBotTurn(starter.actorIdx), 1900);
+            }
           }
+        } else {
+          g.turn = nextStarterIdx !== null ? nextStarterIdx : 0;
           renderGame();
           if (g.turn !== 0 && state.isBotGame) {
-            setTimeout(() => runBotTurn(g.turn), 800);
+            setTimeout(() => runBotTurn(g.turn), 1900);
           } else if (!isFirstRound) {
             showToast(`🎯 Raund ${g.roundNum} başladı! Hədəf: 365 xal`);
           }
@@ -2388,7 +2394,8 @@
           roundNum: 1,
           targetScore,
           roundOver: false,
-          consecutivePasses: 0
+          consecutivePasses: 0,
+          requiredFirstTile: null
         };
 
         document.getElementById('hud-mode').textContent = `${state.mode === 'telefon' ? 'Telefon 365' : 'Klassik 101'} • ${state.playersCount === 2 ? '⚔️ 1x1' : state.playersCount === 3 ? '🔥 Hərə özünə' : '🤝 2x2 Komanda'}`;
@@ -2400,7 +2407,12 @@
       function canPlayTile(tile) {
         const g = state.game;
         if (!g || g.roundOver) return false;
-        if (g.board.length === 0) return true;
+        if (g.board.length === 0) {
+          if (state.mode === 'classic' && g.requiredFirstTile) {
+            return tile[0] === g.requiredFirstTile[0] && tile[1] === g.requiredFirstTile[1];
+          }
+          return true;
+        }
         return tile[0] === g.leftEnd || tile[1] === g.leftEnd || tile[0] === g.rightEnd || tile[1] === g.rightEnd;
       }
 
@@ -2453,7 +2465,10 @@
         const chainEl = document.getElementById('board-chain');
         chainEl.innerHTML = '';
         if (g.board.length === 0) {
-          chainEl.innerHTML = `<div style="color:rgba(255,255,255,0.5); font-size:13px;">İlk daşı masaya sürüşdür və ya toxun...</div>`;
+          const reqTxt = (state.mode === 'classic' && g.requiredFirstTile && g.turn === 0)
+            ? `Başlanğıc daşını (${g.requiredFirstTile[0]}-${g.requiredFirstTile[1]}) barmağınla masaya sürüşdür...`
+            : `İlk daşı barmağınla masaya sürüşdür...`;
+          chainEl.innerHTML = `<div style="color:rgba(255,255,255,0.65); font-size:13px;">${reqTxt}</div>`;
         } else {
           g.board.forEach(item => {
             const orient = item.a === item.b ? 'vertical' : 'horizontal';
@@ -2469,7 +2484,9 @@
         document.getElementById('turn-status').textContent = g.roundOver
           ? '⏳ Növbəti əl paylanır...'
           : isPlayerTurn
-            ? `🟢 Sənin növbəndir (Xalın: ${g.playerScore}/${target})`
+            ? (g.board.length === 0 && state.mode === 'classic' && g.requiredFirstTile
+                ? `🟢 (${g.requiredFirstTile[0]}-${g.requiredFirstTile[1]}) daşını masaya sürüşdür`
+                : `🟢 Daşı masaya sürüşdür (Xalın: ${g.playerScore}/${target})`)
             : `⏳ ${g.opponents[g.turn - 1].name} düşünür...`;
 
         document.getElementById('btn-bazar').style.display = (isPlayerTurn && !hasPlayable && g.bazar.length > 0) ? 'inline-flex' : 'none';
@@ -2494,7 +2511,13 @@
 
         dom.addEventListener('pointerdown', (e) => {
           if (!isPlayerTurn) return showToast('İndi rəqibin növbəsidir!');
-          if (!playable) return showToast('Bu daş uclara uyğun gəlmir!');
+          if (!playable) {
+            const g = state.game;
+            if (g && g.board.length === 0 && state.mode === 'classic' && g.requiredFirstTile) {
+              return showToast(`Oyuna (${g.requiredFirstTile[0]}-${g.requiredFirstTile[1]}) qoşası ilə başlamalısan!`);
+            }
+            return showToast('Bu daş uclara uyğun gəlmir!');
+          }
           startX = e.clientX; startY = e.clientY; isDragging = false;
           dom.setPointerCapture(e.pointerId);
         });
@@ -2543,9 +2566,11 @@
               else if (!droppedLeft && fitsRight) placeTileOnBoard(0, idx, 'right');
               else if (fitsLeft) placeTileOnBoard(0, idx, 'left');
               else if (fitsRight) placeTileOnBoard(0, idx, 'right');
+            } else {
+              showToast('☝️ Daşı barmağınla masanın üzərinə sürüşdür!');
             }
           } else {
-            handlePlayerTileClick(idx);
+            showToast('☝️ Toxunmaqla getmir — daşı barmağınla masaya sürüşdür!');
           }
         });
       }
@@ -2705,21 +2730,43 @@
         const g = state.game;
         g.turn = (g.turn + 1) % (1 + g.opponents.length);
         renderGame();
-        if (g.turn !== 0 && state.isBotGame && !g.roundOver) setTimeout(() => runBotTurn(g.turn), 800);
+        if (g.turn !== 0 && state.isBotGame && !g.roundOver) {
+          const botDelay = 1750 + Math.floor(Math.random() * 750);
+          setTimeout(() => runBotTurn(g.turn), botDelay);
+        }
       }
 
       function runBotTurn(actorIdx) {
         const g = state.game;
         if (!g || g.roundOver || g.turn !== actorIdx) return;
         const bot = g.opponents[actorIdx - 1];
-        let playIdx = bot.hand.findIndex(canPlayTile);
-        while (playIdx === -1 && g.bazar.length > 0) {
+
+        const getValidIndices = () => {
+          const idxs = [];
+          bot.hand.forEach((t, i) => { if (canPlayTile(t)) idxs.push(i); });
+          return idxs;
+        };
+
+        let validIndices = getValidIndices();
+        if (validIndices.length === 0 && g.bazar.length > 0) {
           bot.hand.push(g.bazar.pop());
-          playIdx = bot.hand.findIndex(canPlayTile);
+          renderGame();
+          showToast(`${bot.name} bazardan daş çəkdi...`);
+          setTimeout(() => runBotTurn(actorIdx), 1150);
+          return;
         }
-        if (playIdx !== -1) {
+
+        if (validIndices.length > 0) {
+          // Bot bir az zəiflədilib: həmişə ən böyük daşı və ya 5-lik xalını axtarmır, təsadüfi uyğun daş seçir
+          const playIdx = validIndices[Math.floor(Math.random() * validIndices.length)];
           const tile = bot.hand[playIdx];
-          const side = (g.board.length === 0 || tile[0] === g.rightEnd || tile[1] === g.rightEnd) ? 'right' : 'left';
+          const fitsLeft = tile[0] === g.leftEnd || tile[1] === g.leftEnd;
+          const fitsRight = tile[0] === g.rightEnd || tile[1] === g.rightEnd;
+          let side = 'right';
+          if (g.board.length > 0) {
+            if (fitsLeft && fitsRight) side = Math.random() < 0.5 ? 'left' : 'right';
+            else side = fitsLeft ? 'left' : 'right';
+          }
           placeTileOnBoard(actorIdx, playIdx, side);
         } else {
           showToast(`${bot.name} pas dedi`);
