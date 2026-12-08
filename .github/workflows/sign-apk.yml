@@ -1,14 +1,21 @@
 name: Sign APK
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app-release.apk'
+      - '.github/workflows/sign-apk.yml'
+
 jobs:
   sign:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Generate Keystore and Sign
+      - name: Sign APK
         run: |
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
           keytool -genkey -v -keystore my-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias my-alias -storepass 123456 -keypass 123456 -dname "CN=Baki Domino, O=Husu, C=AZ"
-          /usr/local/lib/android/sdk/build-tools/*/apksigner sign --ks my-key.jks --ks-pass pass:123456 --out Baki-Domino-signed.apk "app-release.apk"
+          $APKSIGNER sign --ks my-key.jks --ks-pass pass:123456 --out Baki-Domino-signed.apk "app-release.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Baki-Domino-signed
