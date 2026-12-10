@@ -2457,22 +2457,307 @@
         state.playersCount = data.maxPlayers;
         state.mode = data.mode;
         state.bet = data.bet;
+        document.getElementById('lobby-room-title').textContent = data.roomName || 'MASA';
+        document.getElementById('lobby-room-code').textContent = `Otaq: #${code}`;
         switchScreen('screen-lobby');
         listenToRoom(code);
+      }
+
+      function buildMultiplayerRoundPayload(players, mode, maxPlayers, roundNum, isFirstRound, prevWinnerUid) {
+        const deck = [];
+        for (let i = 0; i <= 6; i++) for (let j = i; j <= 6; j++) deck.push([i, j]);
+        for (let i = deck.length - 1; i > 0; i--) {
+          const k = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[k]] = [deck[k], deck[i]];
+        }
+        const handSize = maxPlayers === 2 ? 7 : 6;
+        const handsMap = {};
+        players.forEach(p => {
+          handsMap[p.uid] = deck.splice(0, handSize).map(t => ({ a: t[0], b: t[1] }));
+        });
+
+        let starterUid = players[0].uid;
+        let requiredFirstTile = null;
+
+        if (mode === 'classic') {
+          const doubleOrder = [[1,1], [2,2], [3,3], [4,4], [5,5], [6,6], [0,0]];
+          let found = false;
+          for (const [dA, dB] of doubleOrder) {
+            for (const p of players) {
+              if ((handsMap[p.uid] || []).some(t => (t.a === dA && t.b === dB) || (t.a === dB && t.b === dA))) {
+                starterUid = p.uid;
+                requiredFirstTile = { a: dA, b: dB };
+                found = true;
+                break;
+              }
+            }
+            if (found) break;
+          }
+          if (!found && players[0] && handsMap[players[0].uid]?.[0]) {
+            const firstT = handsMap[players[0].uid][0];
+            requiredFirstTile = { a: firstT.a, b: firstT.b };
+          }
+        } else {
+          if (isFirstRound || !prevWinnerUid) {
+            const priorityOrder = [
+              [2,3], [1,4], [0,5], [1,2], [1,3], [2,4], [3,4], [2,5], [3,5], [4,5], [1,5],
+              [0,1], [0,2], [0,3], [0,4], [1,6], [2,6], [3,6], [4,6], [5,6], [0,6],
+              [1,1], [2,2], [3,3], [4,4], [5,5], [6,6], [0,0]
+            ];
+            let found = false;
+            for (const [a, b] of priorityOrder) {
+              for (const p of players) {
+                if ((handsMap[p.uid] || []).some(t => (t.a === a && t.b === b) || (t.a === b && t.b === a))) {
+                  starterUid = p.uid;
+                  requiredFirstTile = { a, b };
+                  found = true;
+                  break;
+                }
+              }
+              if (found) break;
+            }
+          } else {
+            starterUid = prevWinnerUid;
+            requiredFirstTile = null;
+          }
+        }
+
+        return {
+          bazar: deck.map(t => ({ a: t[0], b: t[1] })),
+          hands: handsMap,
+          board: [],
+          leftEnd: null,
+          rightEnd: null,
+          turnUid: starterUid,
+          roundNum: roundNum,
+          roundOver: false,
+          consecutivePasses: 0,
+          requiredFirstTile: requiredFirstTile,
+          lastEvent: null,
+          updatedAt: Date.now()
+        };
+      }
+
+      async function syncMultiplayerStateToFirebase(extraFields = {}) {
+        if (state.isBotGame || !state.roomCode || !state.fb || !state.fb.db || !state.game) return;
+        const g = state.game;
+        const myUid = state.user.uid;
+        const orderedUids = g.seatOrder || [myUid, ...g.opponents.map(o => o.uid)];
+        const handsObj = {};
+        const scoresObj = {};
+
+        orderedUids.forEach(uid => {
+          if (uid === myUid) {
+            handsObj[uid] = (g.playerHand || []).map(t => ({ a: t[0], b: t[1] }));
+            scoresObj[uid] = g.playerScore || 0;
+          } else {
+            const opp = g.opponents.find(o => o.uid === uid);
+            handsObj[uid] = opp ? (opp.hand || []).map(t => ({ a: t[0], b: t[1] })) : [];
+            scoresObj[uid] = opp ? (opp.score || 0) : 0;
+          }
+        });
+
+        const turnUid = orderedUids[g.turn] || myUid;
+        const payload = {
+          gameState: {
+            bazar: (g.bazar || []).map(t => ({ a: t[0], b: t[1] })),
+            hands: handsObj,
+            scores: scoresObj,
+            board: (g.board || []).map(item => ({ a: item.a, b: item.b })),
+            leftEnd: g.leftEnd,
+            rightEnd: g.rightEnd,
+            turnUid: turnUid,
+            roundNum: g.roundNum || 1,
+            roundOver: Boolean(g.roundOver),
+            consecutivePasses: g.consecutivePasses || 0,
+            requiredFirstTile: g.requiredFirstTile ? { a: g.requiredFirstTile[0], b: g.requiredFirstTile[1] } : null,
+            lastEvent: extraFields.lastEvent || null,
+            updatedAt: Date.now()
+          }
+        };
+        if (extraFields.status) payload.status = extraFields.status;
+
+        try {
+          await state.fb.updateDoc(state.fb.doc(state.fb.db, 'domino_rooms', state.roomCode), payload);
+        } catch (e) {
+          console.warn('Multiplayer sync error:', e);
+        }
+      }
+
+      function applyRemoteGameState(roomData) {
+        const gs = roomData.gameState;
+        const players = roomData.players || [];
+        if (!gs || players.length < 2) return;
+
+        const myUid = state.user.uid;
+        const seatOrder = players.map(p => p.uid);
+        const mySeatIdx = seatOrder.indexOf(myUid);
+        if (mySeatIdx === -1) return;
+
+        const rotatedUids = [];
+        for (let i = 0; i < seatOrder.length; i++) {
+          rotatedUids.push(seatOrder[(mySeatIdx + i) % seatOrder.length]);
+        }
+
+        const targetScore = roomData.mode === 'telefon' ? 365 : 101;
+        const scoresMap = gs.scores || {};
+        const handsMap = gs.hands || {};
+
+        const opponents = [];
+        for (let i = 1; i < rotatedUids.length; i++) {
+          const oUid = rotatedUids[i];
+          const pInfo = players.find(p => p.uid === oUid) || { name: 'Rəqib ' + i };
+          const oHandRaw = handsMap[oUid] || [];
+          opponents.push({
+            id: i,
+            uid: oUid,
+            name: pInfo.name,
+            hand: oHandRaw.map(t => [t.a, t.b]),
+            score: Number(scoresMap[oUid] || 0)
+          });
+        }
+
+        const myHandRaw = handsMap[myUid] || [];
+        const localTurnIdx = Math.max(0, rotatedUids.indexOf(gs.turnUid));
+
+        if (!state.game) {
+          if (state.silver >= state.bet) {
+            state.silver -= state.bet;
+            saveAll();
+          }
+          document.getElementById('hud-mode').textContent = `${state.mode === 'telefon' ? 'Telefon 365' : 'Klassik 101'} • 🌐 Canlı Masa`;
+          document.getElementById('sum5-badge').style.display = state.mode === 'telefon' ? 'inline' : 'none';
+          switchScreen('screen-game');
+        }
+
+        const prevEventId = state.game?._lastEventId;
+        state.game = {
+          seatOrder: rotatedUids,
+          bazar: (gs.bazar || []).map(t => [t.a, t.b]),
+          playerHand: myHandRaw.map(t => [t.a, t.b]),
+          opponents,
+          board: (gs.board || []).map(item => ({ a: item.a, b: item.b })),
+          leftEnd: gs.leftEnd !== undefined ? gs.leftEnd : null,
+          rightEnd: gs.rightEnd !== undefined ? gs.rightEnd : null,
+          turn: localTurnIdx,
+          playerScore: Number(scoresMap[myUid] || 0),
+          roundNum: gs.roundNum || 1,
+          targetScore,
+          roundOver: Boolean(gs.roundOver),
+          consecutivePasses: gs.consecutivePasses || 0,
+          requiredFirstTile: gs.requiredFirstTile ? [gs.requiredFirstTile.a, gs.requiredFirstTile.b] : null,
+          _lastEventId: gs.lastEvent ? gs.lastEvent.id : prevEventId
+        };
+
+        if (Array.isArray(roomData.chatMessages)) {
+          const chatBox = document.getElementById('chat-messages');
+          if (chatBox) {
+            const header = `<div style="color:var(--text-muted);">Xoş oyunlar!</div>`;
+            chatBox.innerHTML = header + roomData.chatMessages.slice(-40).map(m =>
+              `<div><b style="color:${m.uid === myUid ? 'var(--gold)' : '#38bdf8'};">${String(m.sender || 'Oyunçu').replace(/</g, '&lt;')}:</b> ${String(m.text || '').replace(/</g, '&lt;')}</div>`
+            ).join('');
+            chatBox.scrollTop = chatBox.scrollHeight;
+          }
+        }
+
+        renderGame();
+
+        if (gs.lastEvent && gs.lastEvent.id && gs.lastEvent.id !== prevEventId) {
+          if (gs.lastEvent.msg && gs.lastEvent.actorUid !== myUid) {
+            showToast(gs.lastEvent.msg);
+          }
+          if (gs.lastEvent.type === 'match_end') {
+            const winLocalIdx = rotatedUids.indexOf(gs.lastEvent.winnerUid);
+            if (winLocalIdx !== -1) finishMatch(winLocalIdx, true);
+          } else if (gs.lastEvent.type === 'round_end') {
+            showRoundEndOverlayMultiplayer(gs.lastEvent, rotatedUids, roomData);
+          }
+        }
+      }
+
+      function showRoundEndOverlayMultiplayer(ev, rotatedUids, roomData) {
+        const g = state.game;
+        if (!g) return;
+        const reOverlay = document.getElementById('round-end-overlay');
+        if (!reOverlay) return;
+        const wLocalIdx = rotatedUids.indexOf(ev.winnerUid);
+        const wName = wLocalIdx === 0 ? 'Sən' : (g.opponents[wLocalIdx - 1]?.name || ev.winnerName || 'Rəqib');
+        const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
+
+        document.getElementById('re-icon').textContent = ev.isFish ? '🐟' : (wLocalIdx === 0 ? '🏆' : '🎯');
+        document.getElementById('re-title').textContent = ev.isFish
+          ? `${ev.finishedRoundNum}-Cİ RAUND BAĞLANDI (BALIQ)!`
+          : `${ev.finishedRoundNum}-Cİ RAUND BİTDİ!`;
+        document.getElementById('re-winner-line').textContent = `Qalib: ${wName} (+${ev.roundPoints} xal qazandı)`;
+        const others = g.opponents.map(o => `${o.name}: ${o.score}`).join(' | ');
+        document.getElementById('re-scores-line').textContent = `Ümumi hesab (${target}): Sən ${g.playerScore} | ${others}`;
+
+        let secLeft = 5;
+        const reTimerNum = document.getElementById('re-timer-num');
+        const reTimerHint = document.getElementById('re-timer-hint');
+        reTimerNum.textContent = String(secLeft);
+        reTimerHint.textContent = `Növbəti raundun başlamasına ${secLeft} saniyə...`;
+        reOverlay.classList.add('active');
+
+        clearInterval(window._mpRoundTimer);
+        window._mpRoundTimer = setInterval(async () => {
+          secLeft -= 1;
+          if (secLeft > 0) {
+            reTimerNum.textContent = String(secLeft);
+            reTimerHint.textContent = `Növbəti raundun başlamasına ${secLeft} saniyə...`;
+          } else {
+            clearInterval(window._mpRoundTimer);
+            reOverlay.classList.remove('active');
+            if (roomData.players?.[0]?.uid === state.user.uid && state.fb && state.fb.db) {
+              const nextGs = buildMultiplayerRoundPayload(
+                roomData.players,
+                roomData.mode,
+                roomData.maxPlayers,
+                (ev.finishedRoundNum || 1) + 1,
+                false,
+                ev.winnerUid
+              );
+              nextGs.scores = roomData.gameState?.scores || {};
+              try {
+                await state.fb.updateDoc(state.fb.doc(state.fb.db, 'domino_rooms', state.roomCode), { gameState: nextGs });
+              } catch (e) {}
+            }
+          }
+        }, 1000);
       }
 
       function listenToRoom(code) {
         if (!state.fb || !state.fb.db) return;
         if (state.roomUnsub) state.roomUnsub();
-        state.roomUnsub = state.fb.onSnapshot(state.fb.doc(state.fb.db, 'domino_rooms', code), (snap) => {
+        state.roomUnsub = state.fb.onSnapshot(state.fb.doc(state.fb.db, 'domino_rooms', code), async (snap) => {
           if (!snap.exists()) return;
           const data = snap.data();
-          renderLobbySeats((data.players || []).map(p => ({ name: p.uid === state.user.uid ? p.name + ' (Sən)' : p.name })));
-          if ((data.players || []).length >= data.maxPlayers) {
-            state.roomUnsub(); state.roomUnsub = null;
+          const players = data.players || [];
+
+          if (data.gameState) {
             state.isBotGame = false;
-            const opps = data.players.filter(p => p.uid !== state.user.uid).map(p => p.name);
-            startDominoWithShuffle(opps);
+            applyRemoteGameState(data);
+            return;
+          }
+
+          renderLobbySeats(players.map(p => ({ name: p.uid === state.user.uid ? p.name + ' (Sən)' : p.name })));
+
+          if (players.length >= data.maxPlayers) {
+            state.isBotGame = false;
+            if (players[0]?.uid === state.user.uid && !state._creatingMpRound) {
+              state._creatingMpRound = true;
+              const initialScores = {};
+              players.forEach(p => { initialScores[p.uid] = 0; });
+              const initialGs = buildMultiplayerRoundPayload(players, data.mode, data.maxPlayers, 1, true, null);
+              initialGs.scores = initialScores;
+              try {
+                await state.fb.updateDoc(state.fb.doc(state.fb.db, 'domino_rooms', code), {
+                  status: 'playing',
+                  gameState: initialGs
+                });
+              } catch (e) {}
+              state._creatingMpRound = false;
+            }
           }
         });
       }
@@ -3033,7 +3318,12 @@
 
         if (hand.length === 0) return finishRound(actorIdx, false);
         if (g.board.length === 1) g.turn = actorIdx;
-        advanceTurn();
+        advanceTurn({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: 'move',
+          actorUid: state.user.uid,
+          msg: null
+        });
       }
 
       window.drawFromBazar = function() {
@@ -3041,6 +3331,16 @@
         if (!g || g.roundOver || g.turn !== 0 || g.bazar.length === 0) return;
         g.playerHand.push(g.bazar.pop());
         renderGame();
+        if (!state.isBotGame && state.roomCode) {
+          syncMultiplayerStateToFirebase({
+            lastEvent: {
+              id: Date.now() + '_draw',
+              type: 'draw',
+              actorUid: state.user.uid,
+              msg: `📥 ${state.user.name} bazardan daş çəkdi`
+            }
+          });
+        }
       };
 
       window.passTurn = function() {
@@ -3054,7 +3354,6 @@
         const g = state.game;
         g.consecutivePasses = (g.consecutivePasses || 0) + 1;
         const totalActors = 1 + g.opponents.length;
-        // Bütün oyunçular ardıcıl pas dedisə və bazar boşdursa — "Balıq" (bağlı oyun)
         if (g.bazar.length === 0 && g.consecutivePasses >= totalActors) {
           let minPips = Infinity;
           let lowestActor = 0;
@@ -3069,13 +3368,21 @@
           showToast(`🐟 Oyun bağlandı (Balıq)! Ən az xal: ${getActorName(lowestActor)}`);
           return finishRound(lowestActor, true);
         }
-        advanceTurn();
+        advanceTurn({
+          id: Date.now() + '_pass',
+          type: 'pass',
+          actorUid: state.user.uid,
+          msg: `⏭ ${state.user.name} pas dedi`
+        });
       }
 
-      function advanceTurn() {
+      function advanceTurn(eventPayload = null) {
         const g = state.game;
         g.turn = (g.turn + 1) % (1 + g.opponents.length);
         renderGame();
+        if (!state.isBotGame && state.roomCode) {
+          syncMultiplayerStateToFirebase({ lastEvent: eventPayload });
+        }
         if (g.turn !== 0 && state.isBotGame && !g.roundOver) {
           const botDelay = 650 + Math.floor(Math.random() * 350);
           setTimeout(() => runBotTurn(g.turn), botDelay);
@@ -3162,9 +3469,26 @@
         }, 2100);
       }
 
-      function finishMatch(winnerIdx) {
+      function finishMatch(winnerIdx, fromRemote = false) {
         const g = state.game;
-        if (!g) return;
+        if (!g || g._matchFinished) return;
+        g._matchFinished = true;
+
+        if (!fromRemote && !state.isBotGame && state.roomCode) {
+          const orderedUids = g.seatOrder || [state.user.uid, ...g.opponents.map(o => o.uid)];
+          const winnerUid = orderedUids[winnerIdx] || state.user.uid;
+          syncMultiplayerStateToFirebase({
+            status: 'finished',
+            lastEvent: {
+              id: Date.now() + '_match_end',
+              type: 'match_end',
+              actorUid: state.user.uid,
+              winnerUid: winnerUid,
+              msg: null
+            }
+          });
+        }
+
         state.stats.played += 1;
         const target = g.targetScore || (state.mode === 'telefon' ? 365 : 101);
         const isTeamWin = (state.playersCount === 4 && (winnerIdx === 0 || winnerIdx === 2));
@@ -3187,7 +3511,12 @@
         }
         saveAll();
         renderHistoryModal();
-        setTimeout(() => { state.game = null; switchScreen('screen-menu'); }, 2600);
+        setTimeout(() => {
+          if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
+          state.roomCode = '';
+          state.game = null;
+          switchScreen('screen-menu');
+        }, 2600);
       }
 
       function renderHistoryModal() {
@@ -3196,7 +3525,12 @@
         box.innerHTML = state.history.slice(0, 15).map(h => `<div class="room-row" style="text-align:left;"><span>${h}</span></div>`).join('');
       }
 
-      window.exitGame = function() { state.game = null; switchScreen('screen-menu'); };
+      window.exitGame = function() {
+        if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
+        state.roomCode = '';
+        state.game = null;
+        switchScreen('screen-menu');
+      };
       window.openModal = function(id) { document.getElementById(id).classList.add('open'); };
       window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
       window.toggleGameSetting = function(k) { state.settings[k] = !state.settings[k]; saveAll(); };
@@ -3207,10 +3541,22 @@
         if (!i.value.trim()) return;
         appendChat(state.user.name, i.value.trim()); i.value = '';
       };
-      function appendChat(s, t) {
+      async function appendChat(s, t) {
         const b = document.getElementById('chat-messages');
-        b.innerHTML += `<div><b style="color:var(--gold);">${s}:</b> ${t}</div>`;
+        b.innerHTML += `<div><b style="color:var(--gold);">${String(s).replace(/</g, '&lt;')}:</b> ${String(t).replace(/</g, '&lt;')}</div>`;
         b.scrollTop = b.scrollHeight;
+
+        if (!state.isBotGame && state.roomCode && state.fb && state.fb.db) {
+          try {
+            const ref = state.fb.doc(state.fb.db, 'domino_rooms', state.roomCode);
+            const snap = await state.fb.getDoc(ref);
+            if (snap.exists()) {
+              const existing = Array.isArray(snap.data().chatMessages) ? snap.data().chatMessages : [];
+              existing.push({ uid: state.user.uid, sender: s, text: t, ts: Date.now() });
+              await state.fb.updateDoc(ref, { chatMessages: existing.slice(-40) });
+            }
+          } catch (e) {}
+        }
       }
 
       window.addEventListener('resize', fitBoardChainToViewport);
@@ -3400,6 +3746,24 @@
         }
 
         const finishedRoundNum = g.roundNum;
+        if (!state.isBotGame && state.roomCode) {
+          const orderedUids = g.seatOrder || [state.user.uid, ...g.opponents.map(o => o.uid)];
+          const winnerUid = orderedUids[roundWinnerIdx] || state.user.uid;
+          syncMultiplayerStateToFirebase({
+            lastEvent: {
+              id: Date.now() + '_round_end',
+              type: 'round_end',
+              actorUid: state.user.uid,
+              winnerUid: winnerUid,
+              winnerName: wName,
+              roundPoints: roundPoints,
+              finishedRoundNum: finishedRoundNum,
+              isFish: isFish,
+              msg: null
+            }
+          });
+          return;
+        }
         g.roundNum += 1;
 
         const reOverlay = document.getElementById('round-end-overlay');
@@ -4297,21 +4661,63 @@
 
           const callRef = addon.fb.doc(addon.fb.db, 'domino_voice_calls', channelId);
           const snap = await addon.fb.getDoc(callRef);
+          const pendingCandidates = [];
+          const myRole = (!snap.exists() || !snap.data().offer || (Date.now() - (snap.data().updatedAt || 0) > 45000)) ? 'caller' : 'callee';
 
-          if (!snap.exists() || !snap.data().offer || (Date.now() - (snap.data().updatedAt || 0) > 60000)) {
+          pc.onicecandidate = async (ev) => {
+            if (!ev.candidate) return;
+            try {
+              const cur = await addon.fb.getDoc(callRef);
+              if (!cur.exists()) return;
+              const field = myRole === 'caller' ? 'callerCandidates' : 'calleeCandidates';
+              const arr = Array.isArray(cur.data()[field]) ? cur.data()[field] : [];
+              arr.push(ev.candidate.toJSON());
+              await addon.fb.updateDoc(callRef, { [field]: arr });
+            } catch (e) {}
+          };
+
+          const addedCandidates = new Set();
+          async function drainRemoteCandidates(dataObj) {
+            const remoteField = myRole === 'caller' ? 'calleeCandidates' : 'callerCandidates';
+            const list = Array.isArray(dataObj?.[remoteField]) ? dataObj[remoteField] : [];
+            for (const c of list) {
+              const key = JSON.stringify(c);
+              if (addedCandidates.has(key)) continue;
+              if (pc.remoteDescription) {
+                addedCandidates.add(key);
+                try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+              } else {
+                pendingCandidates.push(c);
+              }
+            }
+          }
+
+          if (myRole === 'caller') {
             const offer = await pc.createOffer();
             await pc.setLocalDescription(offer);
             await addon.fb.setDoc(callRef, {
               offer: { type: offer.type, sdp: offer.sdp },
               caller: me.friendCode,
+              callerCandidates: [],
+              calleeCandidates: [],
               updatedAt: Date.now()
             });
             addon.rtcUnsub = addon.fb.onSnapshot(callRef, async (s) => {
-              if (!s.exists() || (!pc.currentRemoteDescription && s.data().answer)) {
-                try { await pc.setRemoteDescription(new RTCSessionDescription(s.data().answer)); } catch (e) {}
+              if (!s.exists()) return;
+              const d = s.data();
+              if (!pc.currentRemoteDescription && d.answer) {
+                try {
+                  await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+                  while (pendingCandidates.length) {
+                    const c = pendingCandidates.shift();
+                    addedCandidates.add(JSON.stringify(c));
+                    await pc.addIceCandidate(new RTCIceCandidate(c));
+                  }
+                } catch (e) {}
               }
+              await drainRemoteCandidates(d);
             });
-          } else if (snap.data().caller !== me.friendCode) {
+          } else {
             await pc.setRemoteDescription(new RTCSessionDescription(snap.data().offer));
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
@@ -4319,8 +4725,15 @@
               answer: { type: answer.type, sdp: answer.sdp },
               updatedAt: Date.now()
             });
+            await drainRemoteCandidates(snap.data());
+            addon.rtcUnsub = addon.fb.onSnapshot(callRef, async (s) => {
+              if (!s.exists()) return;
+              await drainRemoteCandidates(s.data());
+            });
           }
-        } catch (e) {}
+        } catch (e) {
+          console.warn('WebRTC voice setup error:', e);
+        }
       }
 
       window.bdTogglePrivateVoiceCall = async function() {
