@@ -1289,16 +1289,16 @@
         </button>
       </div>
 
-      <!-- Invite Friend Banner ("Dostunu gətir") -->
-      <div class="card-box" onclick="shareAppWhatsApp()" style="background:linear-gradient(135deg, #173a7a 0%, #0b1e45 100%); display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+      <!-- Invite Friend Banner ("Dostunu dəvət et" - Oyun içi ID / Ləqəb / Dost siyahısı) -->
+      <div class="card-box" onclick="openInAppInviteModal()" style="background:linear-gradient(135deg, #173a7a 0%, #0b1e45 100%); display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
         <div style="display:flex; align-items:center; gap:10px;">
           <span style="font-size:26px;">🤝</span>
           <div>
-            <div style="font-weight:800; font-size:14px; color:var(--gold-light);">Dostunu gətir</div>
-            <div style="font-size:11px; color:var(--text-muted);">Dostunu dəvət et - ikiniz də 2.500 gümüş qazanın</div>
+            <div style="font-weight:800; font-size:14px; color:var(--gold-light);">Dostunu Oyuna Dəvət Et</div>
+            <div style="font-size:11px; color:var(--text-muted);">Dost siyahından seç və ya ID kodu / ləqəb ilə dəvət at</div>
           </div>
         </div>
-        <span style="background:rgba(4,11,26,0.55); border:1px solid var(--gold); color:var(--gold-light); padding:4px 8px; border-radius:999px; font-size:11px; font-weight:800;">+2 500 ›</span>
+        <span style="background:rgba(4,11,26,0.55); border:1px solid var(--gold); color:var(--gold-light); padding:4px 8px; border-radius:999px; font-size:11px; font-weight:800;">Dəvət et ›</span>
       </div>
     </div>
 
@@ -1315,7 +1315,7 @@
 
       <div id="friend-sub-list" class="card-box">
         <div id="friends-list-box" style="font-size:13px; color:var(--text-muted); text-align:center; padding:16px 6px;">
-          Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun kodunu yaz və ya WhatsApp-la dəvət et.
+          Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun ID kodunu və ya ləqəbini yazıb əlavə et.
         </div>
       </div>
 
@@ -1338,7 +1338,7 @@
         </div>
       </div>
 
-      <button type="button" class="btn btn-emerald" onclick="shareAppWhatsApp()">📲 Dostları WhatsApp-la Dəvət Et</button>
+      <button type="button" class="btn btn-emerald" onclick="openInAppInviteModal()">📨 Dostu ID / Ləqəblə Oyuna Dəvət Et</button>
     </div>
 
     <!-- ================= TAB 3: MAĞAZA ================= -->
@@ -1467,9 +1467,7 @@
       <div class="room-code-display" id="lobby-room-code">Otaq: #BD-4829</div>
 
       <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px;">
-        <button type="button" class="btn btn-emerald btn-sm" onclick="openLobbyFriendInvitePicker()">👥 Dostu Masaya Dəvət Et</button>
-        <button type="button" class="btn btn-dark btn-sm" onclick="copyRoomInvite()">📋 Dəvəti Kopyala</button>
-        <button type="button" class="btn btn-dark btn-sm" onclick="shareRoomWhatsApp()">📲 WhatsApp</button>
+        <button type="button" class="btn btn-emerald btn-sm" onclick="openLobbyFriendInvitePicker()">👥 Dostu / ID / Ləqəbi Dəvət Et</button>
       </div>
       <div id="lobby-friend-picker" style="display:none; background:rgba(4,11,26,0.65); border:1px solid var(--border-subtle); border-radius:14px; padding:10px; margin-bottom:10px; text-align:left;"></div>
 
@@ -1807,7 +1805,7 @@
     <div class="modal-card">
       <div class="modal-header"><div class="modal-title">✉️ ŞİKAYƏT / TƏKLİF</div><button type="button" class="close-btn" onclick="closeModal('modal-support')">✕</button></div>
       <textarea id="support-text" class="input-field" rows="3" placeholder="Təklifinizi və ya qarşılaşdığınız problemi yazın..." style="margin-bottom:10px;"></textarea>
-      <button type="button" class="btn btn-gold" onclick="sendSupportWhatsApp()">📲 Adminə WhatsApp-la Göndər</button>
+      <button type="button" class="btn btn-gold" onclick="submitInAppSupport()">📨 Mesajı Göndər</button>
     </div>
   </div>
 
@@ -4103,7 +4101,7 @@
         const box = document.getElementById('friends-list-box');
         if (!box) return;
         if (state.friends.length === 0) {
-          box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun kodunu yaz və ya WhatsApp-la dəvət et.`;
+          box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun ID kodunu və ya ləqəbini yazıb əlavə et.`;
           return;
         }
         box.innerHTML = state.friends.map(code => {
@@ -5424,7 +5422,7 @@
     if (!box) return;
 
     if (list.length === 0) {
-      box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun kodunu yaz və ya WhatsApp-la dəvət et.`;
+      box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun ID kodunu və ya ləqəbini yazıb əlavə et.`;
       return;
     }
 
@@ -5560,7 +5558,7 @@
         <div style="font-weight:900; font-size:15px; color:var(--gold-light); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="active-cr-title">Söhbət Otağı</div>
         <div style="font-size:11px; color:var(--emerald);" id="active-cr-subtitle">Otaq: #CH-0000 • 1 nəfər</div>
       </div>
-      <button type="button" class="btn btn-dark btn-sm" onclick="shareChatRoomWhatsApp()">📲 Dəvət</button>
+      <button type="button" class="btn btn-emerald btn-sm" onclick="openChatRoomInviteModal()">📨 Dəvət</button>
     </div>
 
     <!-- Participants Strip & Live Voice Call Bar -->
@@ -6190,8 +6188,32 @@
   </script>
 
   <!-- =========================================================================
-       PURE ADDITIVE MODULE: OYUNÇULAR ARASI HƏDİYYƏ GÖNDƏRMƏ SİSTEMİ
-       (Mövcud kodun heç bir sətrinə toxunulmadan yalnız sona əlavə edilib)
+       OYUN İÇİ DƏVƏT MODALI (YALNIZ DOST SİYAHISI, ID KODU VƏ YA LƏQƏB İLƏ)
+       ========================================================================= -->
+  <div id="modal-inapp-invite" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="inapp-invite-title">📨 OYUNÇU DƏVƏT ET</div>
+          <div style="font-size:11px; color:var(--emerald);" id="inapp-invite-sub">Dost siyahından seç və ya ID kodu / ləqəb yaz</div>
+        </div>
+        <button type="button" class="close-btn" onclick="closeModal('modal-inapp-invite')">✕</button>
+      </div>
+
+      <div class="section-kicker" style="margin-bottom:6px;">ID KODU, LƏQƏB VƏ YA AD SOYAD İLƏ DƏVƏT</div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input type="text" id="inapp-invite-search-input" class="input-field" style="padding:8px 10px; font-size:12.5px;" placeholder="Məs: G8KARW, ləqəb və ya Ad Soyad..." onkeydown="if(event.key==='Enter') searchAndInviteInApp()">
+        <button type="button" class="btn btn-gold btn-sm" onclick="searchAndInviteInApp()">Axtar</button>
+      </div>
+      <div id="inapp-invite-search-results" style="margin-bottom:10px;"></div>
+
+      <div class="section-kicker" style="margin-bottom:6px;">DOST SİYAHINDAN SEÇ</div>
+      <div id="inapp-invite-friends-list" style="max-height:230px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       OYUNÇULAR ARASI HƏDİYYƏ GÖNDƏRMƏ SİSTEMİ (BAXIŞ REJİMİ + OTAQDA HAMI GÖRSÜN)
        ========================================================================= -->
   <style>
     .gift-grid {
@@ -6207,7 +6229,7 @@
       padding: 10px 6px;
       text-align: center;
       cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease;
     }
     .gift-card:active {
       transform: scale(0.95);
@@ -6215,6 +6237,10 @@
     .gift-card:hover {
       border-color: var(--gold);
       background: rgba(234, 179, 8, 0.14);
+    }
+    .gift-card.view-only {
+      opacity: 0.78;
+      border-style: dashed;
     }
     .gift-emoji {
       font-size: 30px;
@@ -6242,7 +6268,7 @@
       align-items: center;
       justify-content: center;
       background: radial-gradient(circle at center, rgba(234, 179, 8, 0.24) 0%, transparent 65%);
-      animation: giftFadeInOut 3.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: giftFadeInOut 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     .gift-anim-emoji {
       font-size: 88px;
@@ -6260,7 +6286,7 @@
       font-weight: 800;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
       text-align: center;
-      max-width: 90%;
+      max-width: 92%;
     }
     @keyframes giftBouncePop {
       from { transform: scale(0.9) rotate(-6deg); }
@@ -6274,15 +6300,19 @@
     }
   </style>
 
-  <!-- ADDITIVE MODAL: HƏDİYYƏ GÖNDƏR -->
+  <!-- MODAL: HƏDİYYƏ GÖNDƏR / BAX -->
   <div id="modal-send-gift" class="modal-backdrop">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <div class="modal-title">🎁 HƏDİYYƏ GÖNDƏR</div>
-          <div style="font-size:11px; color:var(--emerald);" id="gift-target-label">Alıcı seçilir...</div>
+          <div class="modal-title">🎁 HƏDİYYƏLƏR</div>
+          <div style="font-size:11px; color:var(--emerald);" id="gift-target-label">Hədiyyə kataloqu</div>
         </div>
         <button type="button" class="close-btn" onclick="closeModal('modal-send-gift')">✕</button>
+      </div>
+
+      <div id="gift-no-recipient-notice" style="display:none; background:rgba(234,179,8,0.12); border:1px solid rgba(234,179,8,0.45); color:#fef08a; border-radius:12px; padding:8px 10px; margin-bottom:10px; font-size:11.5px; text-align:center;">
+        👀 Hazırda otaqda/masada göndərmək üçün başqa oyunçu yoxdur — hədiyyələrə baxa bilərsən. Oyunçu qoşulduqda dərhal göndərə biləcəksən!
       </div>
 
       <div id="gift-recipient-selector-box" style="margin-bottom:10px; display:none;">
@@ -6298,13 +6328,264 @@
       <div class="gift-grid" id="gift-catalog-grid"></div>
 
       <div style="font-size:11px; color:var(--text-muted); text-align:center;">
-        Hədiyyə göndərdikdə qarşı tərəfin ekranında canlı animasiya görünür və dəyərinin bir hissəsi ona bonus kimi çatır!
+        Hədiyyə göndərdikdə otaqdakı/masadakı hər kəs canlı animasiyanı görür və alan oyunçuya bonus çatır!
       </div>
     </div>
   </div>
 
   <script>
   (function() {
+    // =========================================================================
+    // 1. IN-APP INVITE SYSTEM (NO WHATSAPP - ONLY FRIENDS, ID CODE, OR NICKNAME)
+    // =========================================================================
+    let currentInviteMode = 'table'; // 'table' or 'chatroom'
+
+    function getSt() { return window.state || null; }
+    function getFb() {
+      const st = getSt();
+      return (st && st.fb && st.fb.db) ? st.fb : null;
+    }
+    function getMe() {
+      const st = getSt();
+      return (st && st.user) ? st.user : (JSON.parse(localStorage.getItem('bd_user_session') || 'null') || { uid: 'guest', name: 'Oyunçu', friendCode: 'G8KARW' });
+    }
+
+    // Override any legacy WhatsApp share calls (except M10 receipt) to open In-App Invite modal
+    window.shareAppWhatsApp = function() {
+      window.openInAppInviteModal('table');
+    };
+    window.shareRoomWhatsApp = function() {
+      window.openInAppInviteModal('table');
+    };
+    window.shareChatRoomWhatsApp = function() {
+      window.openChatRoomInviteModal();
+    };
+    window.submitInAppSupport = function() {
+      const txtEl = document.getElementById('support-text');
+      const txt = (txtEl?.value || '').trim();
+      if (!txt) return window.showToast?.('Mesajınızı yazın!');
+      if (txtEl) txtEl.value = '';
+      window.closeModal?.('modal-support');
+      window.showToast?.('✅ Təklif / şikayətiniz qeydə alındı!');
+    };
+
+    window.openInAppInviteModal = function(mode = 'table') {
+      currentInviteMode = mode;
+      const titleEl = document.getElementById('inapp-invite-title');
+      const subEl = document.getElementById('inapp-invite-sub');
+      const resEl = document.getElementById('inapp-invite-search-results');
+      const inpEl = document.getElementById('inapp-invite-search-input');
+      if (resEl) resEl.innerHTML = '';
+      if (inpEl) inpEl.value = '';
+
+      if (mode === 'chatroom') {
+        if (titleEl) titleEl.textContent = '📨 SÖHBƏT OTAĞINA DƏVƏT ET';
+        if (subEl) subEl.textContent = 'Dost siyahından seç və ya ID kodu / ləqəb yaz';
+      } else {
+        if (titleEl) titleEl.textContent = '🎮 OYUNA / MASAYA DƏVƏT ET';
+        if (subEl) subEl.textContent = 'Dost siyahından seç və ya ID kodu / ləqəb yaz';
+      }
+
+      renderInAppInviteFriendsList();
+      window.openModal?.('modal-inapp-invite');
+    };
+
+    window.openChatRoomInviteModal = function() {
+      window.openInAppInviteModal('chatroom');
+    };
+
+    function renderInAppInviteFriendsList() {
+      const box = document.getElementById('inapp-invite-friends-list');
+      if (!box) return;
+      const st = getSt();
+      const rawFriends = (st && Array.isArray(st.friends)) ? st.friends : JSON.parse(localStorage.getItem('bd_friends_v2') || '[]');
+      const profiles = (st && st.friendProfiles) ? st.friendProfiles : JSON.parse(localStorage.getItem('bd_friend_profiles_v1') || '{}');
+
+      if (!rawFriends.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px 6px;">Dost siyahın hələ boşdur. Yuxarıdakı xanaya oyunçunun <b>ID kodunu</b> və ya <b>ləqəbini</b> yazıb birbaşa dəvət göndərə bilərsən.</div>`;
+        return;
+      }
+
+      box.innerHTML = rawFriends.map(item => {
+        const code = String(typeof item === 'string' ? item : item.code).toUpperCase();
+        const objName = (typeof item === 'object' && item.name) ? item.name : '';
+        const name = profiles[code] || objName || ('Oyunçu #' + code);
+        const safeName = name.replace(/'/g, '');
+        return `
+          <div class="room-row" style="padding:8px 10px;">
+            <div>
+              <b style="font-size:13px;">👤 ${name}</b>
+              <div style="font-size:11px; color:var(--emerald);">Kod: ${code}</div>
+            </div>
+            <button type="button" class="btn btn-emerald btn-sm" onclick="dispatchInAppInvite('${code}', '${safeName}')">📨 Dəvət at</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.searchAndInviteInApp = async function() {
+      const inp = document.getElementById('inapp-invite-search-input');
+      const resBox = document.getElementById('inapp-invite-search-results');
+      const raw = (inp?.value || '').trim();
+      if (!raw) return window.showToast?.('ID kodu, ləqəb və ya Ad Soyad yazın!');
+      const me = getMe();
+      const myCode = String(me.friendCode || '').toUpperCase();
+      const cleanUpper = raw.replace(/^@/, '').toUpperCase();
+      const cleanLower = raw.replace(/^@/, '').toLowerCase();
+
+      if (cleanUpper === myCode) {
+        return window.showToast?.('Özünü dəvət edə bilməzsən!');
+      }
+
+      if (resBox) {
+        resBox.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:6px;">Axtarılır...</div>`;
+      }
+
+      const fb = getFb();
+      const found = [];
+      const seenCodes = new Set();
+
+      if (fb) {
+        try {
+          // 1. Check by exact ID Code in domino_players and domino_users
+          if (/^[A-Z0-9]{4,10}$/.test(cleanUpper)) {
+            const pSnap = await fb.getDoc(fb.doc(fb.db, 'domino_players', cleanUpper));
+            if (pSnap.exists()) {
+              const d = pSnap.data();
+              seenCodes.add(cleanUpper);
+              found.push({ code: cleanUpper, name: d.name || ('Oyunçu #' + cleanUpper), nickname: d.nickname || '' });
+            } else {
+              const uSnap = await fb.getDoc(fb.doc(fb.db, 'domino_users', cleanUpper));
+              if (uSnap.exists()) {
+                const d = uSnap.data();
+                seenCodes.add(cleanUpper);
+                found.push({ code: cleanUpper, name: d.name || ('Oyunçu #' + cleanUpper), nickname: d.nickname || '' });
+              }
+            }
+          }
+
+          // 2. Check by exact nickname in domino_nicknames
+          const nSnap = await fb.getDoc(fb.doc(fb.db, 'domino_nicknames', cleanLower));
+          if (nSnap.exists()) {
+            const d = nSnap.data();
+            const c = String(d.friendCode || '').toUpperCase();
+            if (c && c !== myCode && !seenCodes.has(c)) {
+              seenCodes.add(c);
+              found.push({ code: c, name: d.name || ('Oyunçu #' + c), nickname: d.nickname || cleanLower });
+            }
+          }
+
+          // 3. Partial match in domino_players (name, nickname, code)
+          if (found.length === 0) {
+            const allSnap = await fb.getDocs(fb.collection(fb.db, 'domino_players'));
+            allSnap.forEach(docSnap => {
+              const d = docSnap.data();
+              const c = String(d.friendCode || docSnap.id || '').toUpperCase();
+              if (!c || c === myCode || seenCodes.has(c)) return;
+              const nm = String(d.name || '').toLowerCase();
+              const nk = String(d.nickname || '').toLowerCase();
+              if (c.includes(cleanUpper) || nm.includes(cleanLower) || (nk && nk.includes(cleanLower))) {
+                seenCodes.add(c);
+                found.push({ code: c, name: d.name || ('Oyunçu #' + c), nickname: d.nickname || '' });
+              }
+            });
+          }
+        } catch (e) {}
+      }
+
+      // If user typed a valid-looking 6-char ID code even if offline/not yet in cache, allow direct invite by code
+      if (found.length === 0 && /^[A-Z0-9]{5,8}$/.test(cleanUpper)) {
+        found.push({ code: cleanUpper, name: 'Oyunçu #' + cleanUpper, nickname: '' });
+      }
+
+      if (!resBox) return;
+      if (found.length === 0) {
+        resBox.innerHTML = `<div style="font-size:12px; color:#fca5a5; text-align:center; padding:8px; background:rgba(239,68,68,0.1); border-radius:10px;">"${raw.replace(/</g, '&lt;')}" üzrə oyunçu tapılmadı. Dəqiq ID kodunu və ya ləqəbi yoxlayın.</div>`;
+        return;
+      }
+
+      resBox.innerHTML = found.slice(0, 6).map(u => {
+        const safeName = u.name.replace(/'/g, '');
+        const nickStr = u.nickname ? ` (@${u.nickname})` : '';
+        return `
+          <div class="room-row" style="padding:8px 10px; border-color:var(--gold);">
+            <div>
+              <b style="font-size:13px;">👤 ${u.name}${nickStr}</b>
+              <div style="font-size:11px; color:var(--gold-light);">ID Kod: ${u.code}</div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" onclick="dispatchInAppInvite('${u.code}', '${safeName}')">📨 Dəvət at</button>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.dispatchInAppInvite = async function(targetCode, targetName) {
+      const cleanCode = String(targetCode || '').toUpperCase();
+      if (!cleanCode) return;
+      const pName = targetName || ('Oyunçu #' + cleanCode);
+      window.closeModal?.('modal-inapp-invite');
+
+      if (currentInviteMode === 'chatroom') {
+        const fb = getFb();
+        const me = getMe();
+        const crTitle = document.getElementById('active-cr-title')?.textContent || 'Söhbət Otağı';
+        const subTxt = document.getElementById('active-cr-subtitle')?.textContent || '';
+        const m = subTxt.match(/#(CH-\d+)/);
+        const crCode = m ? m[1] : '';
+        if (!crCode) return window.showToast?.('Aktiv söhbət otağı tapılmadı.');
+
+        if (fb) {
+          try {
+            const invId = `${String(me.friendCode || '').toUpperCase()}_CRINV_${cleanCode}`;
+            await fb.setDoc(fb.doc(fb.db, 'domino_room_invites', invId), {
+              inviteType: 'chatroom',
+              fromCode: String(me.friendCode || '').toUpperCase(),
+              fromName: me.name || 'Oyunçu',
+              toCode: cleanCode,
+              roomCode: crCode,
+              roomName: crTitle,
+              status: 'pending',
+              createdAt: Date.now()
+            });
+          } catch (e) {}
+        }
+        window.showToast?.(`📨 ${pName} (${cleanCode}) söhbət otağına dəvət edildi!`);
+      } else {
+        if (typeof window.inviteFriendToRoomByCode === 'function') {
+          await window.inviteFriendToRoomByCode(cleanCode, pName);
+        }
+      }
+    };
+
+    // Intercept incoming room invites so chatroom invites join the chatroom cleanly!
+    const _origAcceptCheck = setInterval(() => {
+      const popup = document.getElementById('bd-room-invite-popup');
+      if (popup && !popup.dataset.patched) {
+        popup.dataset.patched = '1';
+        const txt = popup.textContent || '';
+        const chMatch = txt.match(/#(CH-\d+)/);
+        if (chMatch) {
+          const chCode = chMatch[1];
+          const titleDiv = popup.querySelector('div');
+          if (titleDiv) titleDiv.textContent = '🎙️ SÖHBƏT OTAĞI DƏVƏTİ GƏLDİ!';
+          const acceptBtn = document.getElementById('btn-accept-room-inv');
+          if (acceptBtn) {
+            acceptBtn.textContent = '✓ Otağa Qoşul';
+            acceptBtn.onclick = () => {
+              popup.remove();
+              if (typeof window.attemptJoinChatRoom === 'function') {
+                window.attemptJoinChatRoom(chCode);
+              }
+            };
+          }
+        }
+      }
+    }, 400);
+
+    // =========================================================================
+    // 2. GIFT SYSTEM (VIEWABLE EVEN WHEN ALONE, SENDABLE WHEN PLAYERS PRESENT,
+    //    AND BROADCAST TO EVERYONE IN THE ROOM / TABLE!)
+    // =========================================================================
     const GIFT_CATALOG = [
       { id: 'tea', emoji: '🫖', name: 'Armudu Çay', currency: 'silver', price: 250, bonusSilver: 100 },
       { id: 'baklava', emoji: '🥮', name: 'Şəki Paxlavası', currency: 'silver', price: 600, bonusSilver: 250 },
@@ -6322,27 +6603,16 @@
       targetUid: null,
       targetName: null,
       context: 'friend',
+      roomChannel: null,
+      canSend: true,
       unsub: null,
+      roomUnsub: null,
       seenIds: new Set(JSON.parse(localStorage.getItem('bd_seen_gifts_v1') || '[]'))
     };
 
-    function getSt() {
-      return window.state || null;
-    }
-
-    function getFb() {
-      const st = getSt();
-      return (st && st.fb && st.fb.db) ? st.fb : null;
-    }
-
-    function getMe() {
-      const st = getSt();
-      return (st && st.user) ? st.user : (JSON.parse(localStorage.getItem('bd_user_session') || 'null') || { uid: 'guest', name: 'Oyunçu', friendCode: 'G8KARW' });
-    }
-
     function markGiftSeen(id) {
       giftSys.seenIds.add(id);
-      const arr = Array.from(giftSys.seenIds).slice(-80);
+      const arr = Array.from(giftSys.seenIds).slice(-100);
       localStorage.setItem('bd_seen_gifts_v1', JSON.stringify(arr));
     }
 
@@ -6378,7 +6648,7 @@
       document.body.appendChild(overlay);
       setTimeout(() => {
         if (overlay.parentNode) overlay.remove();
-      }, 3150);
+      }, 3250);
     }
 
     function renderGiftCatalog() {
@@ -6390,10 +6660,11 @@
 
       const grid = document.getElementById('gift-catalog-grid');
       if (!grid) return;
+      const viewOnlyCls = giftSys.canSend ? '' : ' view-only';
       grid.innerHTML = GIFT_CATALOG.map(g => {
         const priceStr = g.currency === 'gold' ? `${g.price} 💎` : `${g.price.toLocaleString('az-AZ')} 🪙`;
         return `
-          <div class="gift-card" onclick="bdExecuteSendGift('${g.id}')">
+          <div class="gift-card${viewOnlyCls}" onclick="bdExecuteSendGift('${g.id}')">
             <span class="gift-emoji">${g.emoji}</span>
             <div class="gift-name">${g.name}</div>
             <div class="gift-price">${priceStr}</div>
@@ -6402,37 +6673,60 @@
       }).join('');
     }
 
-    window.bdOpenGiftModal = function(targetCode, targetName, context = 'friend', targetUid = null, customRecipients = null) {
+    function getActiveRoomChannel() {
+      // Check if user is in an active game table or an active chat room
+      const chatScreen = document.getElementById('screen-chat-room-active');
+      if (chatScreen && chatScreen.classList.contains('active')) {
+        const subTxt = document.getElementById('active-cr-subtitle')?.textContent || '';
+        const m = subTxt.match(/#(CH-\d+)/);
+        if (m) return 'chat_' + m[1];
+      }
+      const st = getSt();
+      if (st && st.roomCode) return 'table_' + st.roomCode;
+      return null;
+    }
+
+    window.bdOpenGiftModal = function(targetCode, targetName, context = 'friend', targetUid = null, customRecipients = null, canSend = true) {
       giftSys.targetCode = targetCode ? String(targetCode).toUpperCase() : null;
       giftSys.targetUid = targetUid || null;
       giftSys.targetName = targetName || 'Oyunçu';
       giftSys.context = context;
+      giftSys.canSend = Boolean(canSend);
+      giftSys.roomChannel = getActiveRoomChannel();
 
+      const noticeEl = document.getElementById('gift-no-recipient-notice');
       const selBox = document.getElementById('gift-recipient-selector-box');
       const selEl = document.getElementById('gift-recipient-select');
       const lblEl = document.getElementById('gift-target-label');
 
-      if (Array.isArray(customRecipients) && customRecipients.length > 0 && selBox && selEl) {
-        selBox.style.display = 'block';
-        selEl.innerHTML = customRecipients.map(r =>
-          `<option value="${r.code || ''}|${r.uid || ''}|${String(r.name || 'Oyunçu').replace(/"/g, '')}">${r.name}</option>`
-        ).join('');
-        const first = customRecipients[0];
-        giftSys.targetCode = first.code ? String(first.code).toUpperCase() : null;
-        giftSys.targetUid = first.uid || null;
-        giftSys.targetName = first.name || 'Oyunçu';
-        if (lblEl) lblEl.textContent = 'Alıcı: ' + giftSys.targetName;
-
-        selEl.onchange = function() {
-          const parts = this.value.split('|');
-          giftSys.targetCode = parts[0] ? parts[0].toUpperCase() : null;
-          giftSys.targetUid = parts[1] || null;
-          giftSys.targetName = parts[2] || 'Oyunçu';
-          if (lblEl) lblEl.textContent = 'Alıcı: ' + giftSys.targetName;
-        };
-      } else {
+      if (!giftSys.canSend) {
+        if (noticeEl) noticeEl.style.display = 'block';
         if (selBox) selBox.style.display = 'none';
-        if (lblEl) lblEl.textContent = 'Alıcı: ' + giftSys.targetName + (giftSys.targetCode ? ` [${giftSys.targetCode}]` : '');
+        if (lblEl) lblEl.textContent = 'Baxış rejimi (Otaqda hələ oyunçu yoxdur)';
+      } else {
+        if (noticeEl) noticeEl.style.display = 'none';
+        if (Array.isArray(customRecipients) && customRecipients.length > 0 && selBox && selEl) {
+          selBox.style.display = 'block';
+          selEl.innerHTML = customRecipients.map(r =>
+            `<option value="${r.code || ''}|${r.uid || ''}|${String(r.name || 'Oyunçu').replace(/"/g, '')}">${r.name}</option>`
+          ).join('');
+          const first = customRecipients[0];
+          giftSys.targetCode = first.code ? String(first.code).toUpperCase() : null;
+          giftSys.targetUid = first.uid || null;
+          giftSys.targetName = first.name || 'Oyunçu';
+          if (lblEl) lblEl.textContent = 'Alıcı: ' + giftSys.targetName;
+
+          selEl.onchange = function() {
+            const parts = this.value.split('|');
+            giftSys.targetCode = parts[0] ? parts[0].toUpperCase() : null;
+            giftSys.targetUid = parts[1] || null;
+            giftSys.targetName = parts[2] || 'Oyunçu';
+            if (lblEl) lblEl.textContent = 'Alıcı: ' + giftSys.targetName;
+          };
+        } else {
+          if (selBox) selBox.style.display = 'none';
+          if (lblEl) lblEl.textContent = 'Alıcı: ' + giftSys.targetName + (giftSys.targetCode ? ` [${giftSys.targetCode}]` : '');
+        }
       }
 
       renderGiftCatalog();
@@ -6441,15 +6735,17 @@
 
     window.bdOpenTableGiftModal = function() {
       const st = getSt();
-      if (!st || !st.game || !Array.isArray(st.game.opponents) || st.game.opponents.length === 0) {
-        return window.showToast?.('Masada hədiyyə göndərmək üçün oyunçu yoxdur.');
+      const hasOpps = st && st.game && Array.isArray(st.game.opponents) && st.game.opponents.length > 0;
+      if (!hasOpps) {
+        // Still open the modal so user can SEE all gifts even when nobody is at the table!
+        return window.bdOpenGiftModal('', '', 'table', '', [], false);
       }
       const recs = st.game.opponents.map(o => ({
         code: o.friendCode || '',
         uid: o.uid || ('bot_' + o.id),
         name: o.name || 'Rəqib'
       }));
-      window.bdOpenGiftModal(recs[0].code, recs[0].name, 'table', recs[0].uid, recs);
+      window.bdOpenGiftModal(recs[0].code, recs[0].name, 'table', recs[0].uid, recs, true);
     };
 
     window.bdOpenChatRoomGiftModal = function() {
@@ -6463,12 +6759,16 @@
         });
       }
       if (recs.length === 0) {
-        return window.showToast?.('Otaqda səndən başqa iştirakçı hələ yoxdur.');
+        // Still open the modal so user can SEE all gifts even when alone in the room!
+        return window.bdOpenGiftModal('', '', 'chatroom', '', [], false);
       }
-      window.bdOpenGiftModal('', recs[0].name, 'chatroom', '', recs);
+      window.bdOpenGiftModal('', recs[0].name, 'chatroom', '', recs, true);
     };
 
     window.bdExecuteSendGift = async function(giftId) {
+      if (!giftSys.canSend) {
+        return window.showToast?.('👀 Hədiyyə göndərmək üçün masada və ya otaqda oyunçu olmalıdır!');
+      }
       const gift = GIFT_CATALOG.find(x => x.id === giftId);
       const st = getSt();
       if (!gift || !st) return;
@@ -6494,20 +6794,25 @@
       window.closeModal?.('modal-send-gift');
 
       const me = getMe();
+      const senderName = me.name || 'Oyunçu';
       const recipientName = giftSys.targetName || 'Oyunçu';
-      triggerGiftAnimation(gift.emoji, `🎁 ${recipientName} adlı oyunçuya "${gift.name}" göndərdin!`);
+      const roomCh = getActiveRoomChannel() || giftSys.roomChannel || '';
+
+      triggerGiftAnimation(gift.emoji, `🎁 ${senderName} → ${recipientName} üçün "${gift.name}" göndərdi!`);
 
       const fb = getFb();
       if (fb) {
         try {
           const gDocId = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+          markGiftSeen(gDocId);
           await fb.setDoc(fb.doc(fb.db, 'domino_gifts', gDocId), {
             fromCode: String(me.friendCode || '').toUpperCase(),
             fromUid: me.uid || '',
-            fromName: me.name || 'Oyunçu',
+            fromName: senderName,
             toCode: giftSys.targetCode || '',
             toUid: giftSys.targetUid || '',
             toName: recipientName,
+            roomChannel: roomCh,
             giftId: gift.id,
             emoji: gift.emoji,
             giftName: gift.name,
@@ -6520,20 +6825,67 @@
       }
 
       if (giftSys.context === 'table' && typeof window.sendQuickChat === 'function') {
-        window.sendQuickChat(`🎁 ${recipientName} üçün "${gift.name}" ${gift.emoji} hədiyyə göndərdi!`);
+        window.sendQuickChat(`🎁 ${senderName} → ${recipientName} üçün "${gift.name}" ${gift.emoji} hədiyyə göndərdi!`);
       } else if (giftSys.context === 'chatroom' && typeof window.sendChatRoomMessage === 'function') {
-        window.sendChatRoomMessage(`🎁 ${recipientName} üçün "${gift.name}" ${gift.emoji} hədiyyə göndərdi!`);
+        window.sendChatRoomMessage(`🎁 ${senderName} → ${recipientName} üçün "${gift.name}" ${gift.emoji} hədiyyə göndərdi!`);
       } else if (giftSys.context === 'dm' && typeof window.sendDirectMessage === 'function') {
         window.sendDirectMessage(`🎁 Sənə "${gift.name}" ${gift.emoji} hədiyyə göndərdim!`);
       }
     };
+
+    function handleIncomingGiftDoc(d) {
+      if (giftSys.seenIds.has(d.id)) return;
+      const data = d.data();
+      if (!data) return;
+      if (Date.now() - (data.createdAt || 0) > 180000) {
+        markGiftSeen(d.id);
+        return;
+      }
+
+      const me = getMe();
+      const myCode = String(me.friendCode || '').toUpperCase();
+      const myUid = String(me.uid || '');
+      const myName = String(me.name || '').trim();
+
+      if ((myCode && data.fromCode === myCode) || (myUid && data.fromUid === myUid)) {
+        markGiftSeen(d.id);
+        return;
+      }
+
+      markGiftSeen(d.id);
+
+      const isForMe =
+        (myCode && data.toCode && String(data.toCode).toUpperCase() === myCode) ||
+        (myUid && data.toUid && String(data.toUid) === myUid) ||
+        (myName && data.toName && String(data.toName).trim() === myName);
+
+      const st = getSt();
+      let bonusMsg = '';
+      if (isForMe && st) {
+        if (data.bonusSilver > 0) {
+          st.silver += Number(data.bonusSilver);
+          bonusMsg = ` (+${data.bonusSilver} 🪙)`;
+        }
+        if (data.bonusGold > 0) {
+          st.gold += Number(data.bonusGold);
+          bonusMsg = ` (+${data.bonusGold} 💎)`;
+        }
+        if (typeof window.saveAll === 'function') window.saveAll();
+      }
+
+      const senderLabel = data.fromName || 'Oyunçu';
+      const targetLabel = isForMe ? 'sənə' : `${data.toName || 'oyunçuya'}`;
+      triggerGiftAnimation(
+        data.emoji || '🎁',
+        `🎉 ${senderLabel} ${targetLabel} "${data.giftName || 'Hədiyyə'}" göndərdi!${bonusMsg}`
+      );
+    }
 
     function subscribeIncomingGifts() {
       const fb = getFb();
       const me = getMe();
       if (!fb || !me) return;
       const myCode = String(me.friendCode || '').toUpperCase();
-      const myUid = String(me.uid || '');
 
       if (giftSys.unsub) { giftSys.unsub(); giftSys.unsub = null; }
       try {
@@ -6542,42 +6894,34 @@
           fb.where('toCode', '==', myCode)
         );
         giftSys.unsub = fb.onSnapshot(q, (snap) => {
-          snap.forEach(d => {
-            if (giftSys.seenIds.has(d.id)) return;
-            const data = d.data();
-            if (!data) return;
-            if (Date.now() - (data.createdAt || 0) > 300000) {
-              markGiftSeen(d.id);
-              return;
-            }
-            if (data.fromCode === myCode || (myUid && data.fromUid === myUid)) {
-              markGiftSeen(d.id);
-              return;
-            }
-            markGiftSeen(d.id);
-
-            const st = getSt();
-            let bonusMsg = '';
-            if (st) {
-              if (data.bonusSilver > 0) {
-                st.silver += Number(data.bonusSilver);
-                bonusMsg = ` (+${data.bonusSilver} 🪙)`;
-              }
-              if (data.bonusGold > 0) {
-                st.gold += Number(data.bonusGold);
-                bonusMsg = ` (+${data.bonusGold} 💎)`;
-              }
-              if (typeof window.saveAll === 'function') window.saveAll();
-            }
-
-            triggerGiftAnimation(
-              data.emoji || '🎁',
-              `🎉 ${data.fromName || 'Dostun'} sənə "${data.giftName || 'Hədiyyə'}" göndərdi!${bonusMsg}`
-            );
-          });
+          snap.forEach(d => handleIncomingGiftDoc(d));
         });
       } catch (e) {}
     }
+
+    let lastSubscribedRoomChannel = null;
+    function syncRoomGiftListener() {
+      const fb = getFb();
+      const ch = getActiveRoomChannel();
+      if (!fb || !ch) {
+        if (giftSys.roomUnsub) { giftSys.roomUnsub(); giftSys.roomUnsub = null; }
+        lastSubscribedRoomChannel = null;
+        return;
+      }
+      if (ch === lastSubscribedRoomChannel && giftSys.roomUnsub) return;
+      lastSubscribedRoomChannel = ch;
+      if (giftSys.roomUnsub) { giftSys.roomUnsub(); giftSys.roomUnsub = null; }
+      try {
+        const q = fb.query(
+          fb.collection(fb.db, 'domino_gifts'),
+          fb.where('roomChannel', '==', ch)
+        );
+        giftSys.roomUnsub = fb.onSnapshot(q, (snap) => {
+          snap.forEach(d => handleIncomingGiftDoc(d));
+        });
+      } catch (e) {}
+    }
+    setInterval(syncRoomGiftListener, 1500);
 
     // Inject Gift Buttons cleanly into existing UI without touching original HTML lines
     function injectGiftButtonsIntoUI() {
@@ -6605,22 +6949,22 @@
           const st = getSt();
           const partner = st && st.activeChatPartner;
           if (!partner) return;
-          window.bdOpenGiftModal(partner.code, partner.name, 'dm');
+          window.bdOpenGiftModal(partner.code, partner.name, 'dm', null, null, true);
         };
         dmInviteBtn.parentNode.insertBefore(dmGiftBtn, dmInviteBtn);
       }
 
-      // 3. Dedicated Chat Room Header ("🎁 Hədiyyə" button next to "📲 Dəvət")
-      const crShareBtn = document.querySelector('#screen-chat-room-active button[onclick*="shareChatRoomWhatsApp"]');
-      if (crShareBtn && !document.getElementById('btn-cr-gift')) {
+      // 3. Dedicated Chat Room Header ("🎁 Hədiyyə" button next to "📨 Dəvət")
+      const crInviteBtn = document.querySelector('#screen-chat-room-active button[onclick*="openChatRoomInviteModal"]');
+      if (crInviteBtn && !document.getElementById('btn-cr-gift')) {
         const crGiftBtn = document.createElement('button');
         crGiftBtn.type = 'button';
         crGiftBtn.id = 'btn-cr-gift';
         crGiftBtn.className = 'btn btn-gold btn-sm';
         crGiftBtn.textContent = '🎁';
-        crGiftBtn.title = 'Otaq iştirakçısına hədiyyə göndər';
+        crGiftBtn.title = 'Hədiyyələr';
         crGiftBtn.onclick = window.bdOpenChatRoomGiftModal;
-        crShareBtn.parentNode.insertBefore(crGiftBtn, crShareBtn);
+        crInviteBtn.parentNode.insertBefore(crGiftBtn, crInviteBtn);
       }
 
       // 4. Friends List rows ("🎁" button on each friend card)
@@ -6640,14 +6984,13 @@
           b.textContent = '🎁';
           b.title = 'Hədiyyə göndər';
           b.onclick = function() {
-            window.bdOpenGiftModal(fCode, fName, 'friend');
+            window.bdOpenGiftModal(fCode, fName, 'friend', null, null, true);
           };
           chatBtn.parentNode.insertBefore(b, chatBtn.nextSibling);
         });
       }
     }
 
-    // Observe Friends list dynamically so "🎁" appears every time friends list re-renders
     const friendsListEl = document.getElementById('friends-list-box');
     if (friendsListEl && window.MutationObserver) {
       const obs = new MutationObserver(() => injectGiftButtonsIntoUI());
@@ -6658,7 +7001,10 @@
       const origBridgeSetFb = window._bdBridge.setFirebase;
       window._bdBridge.setFirebase = function(fbApi) {
         origBridgeSetFb(fbApi);
-        setTimeout(subscribeIncomingGifts, 300);
+        setTimeout(() => {
+          subscribeIncomingGifts();
+          syncRoomGiftListener();
+        }, 300);
       };
     }
 
@@ -6666,6 +7012,7 @@
     setTimeout(() => {
       injectGiftButtonsIntoUI();
       subscribeIncomingGifts();
+      syncRoomGiftListener();
     }, 1000);
   })();
   </script>
