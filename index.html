@@ -6864,5 +6864,79 @@
   })();
   </script>
 
+
+  <!-- =========================================================================
+       PURE ADDITIVE FIX: OTAQDA İŞTİRAKÇI OLMASA BELƏ HƏDİYYƏLƏRƏ BAXMAQ
+       ========================================================================= -->
+  <script>
+  (function() {
+    function getMeSafe() {
+      const st = window.state;
+      return (st && st.user) ? st.user : (JSON.parse(localStorage.getItem('bd_user_session') || 'null') || { uid: 'guest', name: 'Oyunçu', friendCode: 'G8KARW' });
+    }
+
+    // 1. Söhbət otağında 🎁 düyməsinə basanda iştirakçı olmasa belə kataloqu aç!
+    window.bdOpenChatRoomGiftModal = function() {
+      const membersWrap = document.getElementById('active-cr-members');
+      const me = getMeSafe();
+      const recs = [];
+      if (membersWrap) {
+        membersWrap.querySelectorAll('b').forEach(b => {
+          const n = b.textContent.trim();
+          if (n && n !== me.name) recs.push({ code: '', uid: '', name: n });
+        });
+      }
+      if (recs.length === 0) {
+        window.bdOpenGiftModal('', 'Baxış rejimi (Otaqda hələ iştirakçı yoxdur)', 'chatroom_preview', '', []);
+      } else {
+        window.bdOpenGiftModal('', recs[0].name, 'chatroom', '', recs);
+      }
+    };
+
+    // 2. Domino masasında 🎁 düyməsinə basanda rəqib olmasa belə kataloqu aç!
+    window.bdOpenTableGiftModal = function() {
+      const st = window.state;
+      const opps = (st && st.game && Array.isArray(st.game.opponents)) ? st.game.opponents : [];
+      if (opps.length === 0) {
+        window.bdOpenGiftModal('', 'Baxış rejimi (Masada hələ rəqib yoxdur)', 'table_preview', '', []);
+        return;
+      }
+      const recs = opps.map(o => ({
+        code: o.friendCode || '',
+        uid: o.uid || ('bot_' + o.id),
+        name: o.name || 'Rəqib'
+      }));
+      window.bdOpenGiftModal(recs[0].code, recs[0].name, 'table', recs[0].uid, recs);
+    };
+
+    // 3. Əsas hədiyyə göndərmə funksiyasını qoruyuruq ki, baxış rejimində xəta verməsin, sadəcə xəbərdarlıq etsin
+    const _origExecGift = window.bdExecuteSendGift;
+    window.bdExecuteSendGift = async function(giftId) {
+      const lbl = document.getElementById('gift-target-label')?.textContent || '';
+      if (lbl.includes('Baxış rejimi')) {
+        window.showToast?.('👀 Hazırda baxış rejimindəsən — göndərmək üçün otağa kiminsə qoşulmasını gözlə!');
+        return;
+      }
+      if (typeof _origExecGift === 'function') {
+        return _origExecGift.apply(this, arguments);
+      }
+    };
+
+    // 4. Əlavə 22 kristal hədiyyəsi üçün də baxış rejimini dəstəklə
+    const gridEl = document.getElementById('gift-catalog-grid');
+    if (gridEl) {
+      gridEl.addEventListener('click', function(e) {
+        const card = e.target.closest('[data-extra-gift]');
+        if (!card) return;
+        const lbl = document.getElementById('gift-target-label')?.textContent || '';
+        if (lbl.includes('Baxış rejimi')) {
+          e.stopImmediatePropagation();
+          window.showToast?.('👀 Hazırda baxış rejimindəsən — göndərmək üçün otağa kiminsə qoşulmasını gözlə!');
+        }
+      }, true);
+    }
+  })();
+  </script>
+
 </body>
 </html>
