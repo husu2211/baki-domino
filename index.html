@@ -1314,13 +1314,14 @@
       </div>
 
       <div id="friend-sub-search" class="card-box" style="display:none;">
-        <div class="section-kicker">DOST KODU İLƏ AXTAR</div>
+        <div class="section-kicker">ID KODU VƏ YA LƏQƏB İLƏ REAL OYUNÇU AXTAR</div>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
-          <input type="text" id="friend-code-input" class="input-field" placeholder="Məs: G8KARW və ya BD-4821">
-          <button type="button" class="btn btn-gold btn-sm" onclick="addFriendByCode()">Əlavə et</button>
+          <input type="text" id="friend-code-input" class="input-field" placeholder="ID kodu (G8KARW) və ya ləqəb (mrguseyn)">
+          <button type="button" class="btn btn-gold btn-sm" onclick="addFriendByCode()">Axtar & Göndər</button>
         </div>
-        <div style="font-size:12px; color:var(--text-muted);">
-          Sənin Dost Kodun: <b style="color:var(--gold-light);" id="my-friend-code-inline">G8KARW</b>
+        <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">
+          Sənin ID Kodun: <b style="color:var(--gold-light);" id="my-friend-code-inline">G8KARW</b><br>
+          Sənin Ləqəbin: <b style="color:var(--emerald);" id="my-nickname-inline">təyin edilməyib</b>
         </div>
       </div>
 
@@ -1364,8 +1365,12 @@
       <div class="card-box">
         <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
           <div class="avatar-frame frame-royal" id="profile-avatar-big">🎩</div>
-          <div style="flex:1;">
-            <input type="text" id="profile-name-input" class="input-field" placeholder="Adınız və Soyadınız..." maxlength="22">
+          <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+            <input type="text" id="profile-name-input" class="input-field" placeholder="Adınız və Soyadınız..." maxlength="24">
+            <div style="position:relative;">
+              <input type="text" id="profile-nickname-input" class="input-field" placeholder="Unikal ləqəb (məs: mrguseyn)" maxlength="18" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')">
+              <div style="font-size:10px; color:var(--gold-light); margin-top:2px;">* Ləqəb təkrarsızdır (eyni ləqəbi 2 nəfər götürə bilməz)</div>
+            </div>
           </div>
         </div>
 
@@ -2851,16 +2856,24 @@
         if (box.style.display === 'block') { box.style.display = 'none'; return; }
         box.style.display = 'block';
         const list = JSON.parse(localStorage.getItem('bd_friends_v2') || '[]');
+        const directInviteHtml = `
+          <div class="section-kicker" style="margin-bottom:6px;">ID KODU VƏ YA LƏQƏB İLƏ DƏVƏT ET</div>
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input type="text" id="lobby-direct-invite-input" class="input-field" style="padding:7px 10px; font-size:12px;" placeholder="ID kodu və ya ləqəb (məs: mrguseyn)">
+            <button type="button" class="btn btn-emerald btn-sm" onclick="invitePlayerByCodeOrNick()">Dəvət at</button>
+          </div>
+        `;
         if (!list.length) {
-          box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center;">Dost siyahın boşdur. Əvvəl "Dostlar" bölməsindən dost əlavə et!</div>`;
+          box.innerHTML = directInviteHtml + `<div style="font-size:11.5px; color:var(--text-muted); text-align:center;">Dost siyahın hələ boşdur — yuxarıdan ID kodu və ya ləqəb yazaraq birbaşa dəvət ata bilərsən.</div>`;
           return;
         }
-        box.innerHTML = `<div class="section-kicker" style="margin-bottom:6px;">DOSTUNU SEÇ VƏ DƏVƏT GÖNDƏR</div>` + list.map(item => {
+        box.innerHTML = directInviteHtml + `<div class="section-kicker" style="margin-bottom:6px;">DOST SİYAHINDAN SEÇ</div>` + list.map(item => {
           const code = typeof item === 'string' ? item : item.code;
-          const name = typeof item === 'string' ? (state.friendProfiles[code] || ('Oyunçu #' + code)) : (item.name || code);
+          const nickTag = (typeof item === 'object' && item.nickname) ? ` (@${item.nickname})` : '';
+          const name = typeof item === 'string' ? ('Oyunçu #' + code) : (item.name || code);
           return `
             <div class="room-row" style="margin-bottom:6px; padding:7px 10px;">
-              <div><b style="font-size:12.5px;">👤 ${name}</b> <span style="font-size:10.5px; color:var(--emerald);">(${code})</span></div>
+              <div><b style="font-size:12.5px;">👤 ${name}${nickTag}</b> <span style="font-size:10.5px; color:var(--emerald);">[${code}]</span></div>
               <button type="button" class="btn btn-gold btn-sm" onclick="inviteFriendToRoomByCode('${code}', '${String(name).replace(/'/g, '')}')">📨 Dəvət at</button>
             </div>
           `;
@@ -4500,6 +4513,172 @@
         }
       }
 
+      // Helper: Sync profile UI inputs (Ad Soyad + Unikal Ləqəb)
+      function syncProfileNicknameUI() {
+        const me = getCurrentUser();
+        const nickInp = document.getElementById('profile-nickname-input');
+        if (nickInp && document.activeElement !== nickInp) {
+          nickInp.value = me.nickname || '';
+        }
+        const nickInline = document.getElementById('my-nickname-inline');
+        if (nickInline) {
+          nickInline.textContent = me.nickname ? ('@' + me.nickname) : 'təyin edilməyib (Profildən yaz)';
+        }
+      }
+
+      // Helper: Find a REAL registered player in Firestore by ID Code OR Unique Nickname
+      async function findRealPlayerInDb(rawQuery) {
+        const qClean = String(rawQuery || '').trim();
+        if (!qClean) return null;
+        if (!addon.fb || !addon.fb.db) {
+          throw new Error('NO_DB');
+        }
+        const db = addon.fb.db;
+        const codeCandidate = qClean.toUpperCase().replace(/^#/, '');
+        const nickCandidate = qClean.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '');
+
+        // 1) Try exact ID Code lookup in domino_users/{code}
+        if (codeCandidate.length >= 4) {
+          const byCodeSnap = await addon.fb.getDoc(addon.fb.doc(db, 'domino_users', codeCandidate));
+          if (byCodeSnap.exists()) {
+            return byCodeSnap.data();
+          }
+        }
+
+        // 2) Try Unique Nickname lookup in domino_nicknames/{nick}
+        if (nickCandidate.length >= 3) {
+          const nickSnap = await addon.fb.getDoc(addon.fb.doc(db, 'domino_nicknames', nickCandidate));
+          if (nickSnap.exists() && nickSnap.data().friendCode) {
+            const targetCode = String(nickSnap.data().friendCode).toUpperCase();
+            const userSnap = await addon.fb.getDoc(addon.fb.doc(db, 'domino_users', targetCode));
+            if (userSnap.exists()) {
+              return userSnap.data();
+            }
+            return {
+              uid: nickSnap.data().uid || targetCode,
+              name: nickSnap.data().name || ('@' + nickCandidate),
+              nickname: nickCandidate,
+              friendCode: targetCode
+            };
+          }
+
+          // Fallback query on domino_users where nickname == nickCandidate
+          const uQuery = addon.fb.query(
+            addon.fb.collection(db, 'domino_users'),
+            addon.fb.where('nickname', '==', nickCandidate)
+          );
+          const qSnap = await addon.fb.getDocs(uQuery);
+          let found = null;
+          qSnap.forEach(d => { if (!found) found = d.data(); });
+          if (found) return found;
+        }
+
+        return null;
+      }
+
+      // Override saveProfileEdits to enforce UNIQUE nickname in Firestore
+      const origSaveProfileEdits = window.saveProfileEdits;
+      window.saveProfileEdits = async function() {
+        const nameInp = document.getElementById('profile-name-input');
+        const nickInp = document.getElementById('profile-nickname-input');
+        const newName = nameInp ? nameInp.value.trim() : '';
+        const newNick = nickInp ? nickInp.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') : '';
+
+        if (newName.length < 2) {
+          return window.showToast?.('Ad və Soyad ən azı 2 hərf olmalıdır!');
+        }
+        if (newNick && newNick.length < 3) {
+          return window.showToast?.('Ləqəb ən azı 3 simvol olmalıdır (məs: mrguseyn)!');
+        }
+
+        const me = getCurrentUser();
+        const oldNick = (me.nickname || '').toLowerCase();
+
+        if (newNick && addon.fb && addon.fb.db) {
+          try {
+            const db = addon.fb.db;
+            const nickRef = addon.fb.doc(db, 'domino_nicknames', newNick);
+            const nickSnap = await addon.fb.getDoc(nickRef);
+            if (nickSnap.exists()) {
+              const owner = nickSnap.data();
+              if (owner.friendCode !== me.friendCode && owner.uid !== me.uid) {
+                return window.showToast?.('❌ "@' + newNick + '" ləqəbi artıq başqa oyunçu tərəfindən tutulub! Başqa ləqəb seçin.');
+              }
+            }
+            // Reserve new unique nickname
+            await addon.fb.setDoc(nickRef, {
+              nickname: newNick,
+              friendCode: me.friendCode,
+              uid: me.uid,
+              name: newName,
+              updatedAt: Date.now()
+            });
+            // Release old nickname if changed
+            if (oldNick && oldNick !== newNick) {
+              try {
+                const oldRef = addon.fb.doc(db, 'domino_nicknames', oldNick);
+                const oldSnap = await addon.fb.getDoc(oldRef);
+                if (oldSnap.exists() && oldSnap.data().friendCode === me.friendCode) {
+                  await addon.fb.deleteDoc(oldRef);
+                }
+              } catch (e) {}
+            }
+          } catch (e) {
+            return window.showToast?.('⚠️ Ləqəb yoxlanılarkən internet xətası baş verdi.');
+          }
+        }
+
+        me.name = newName;
+        me.nickname = newNick;
+        localStorage.setItem('bd_user_session', JSON.stringify(me));
+        if (typeof origSaveProfileEdits === 'function') {
+          origSaveProfileEdits();
+        }
+        // Re-apply nickname in case origSaveProfileEdits overwrote session
+        const refreshed = getCurrentUser();
+        refreshed.name = newName;
+        refreshed.nickname = newNick;
+        localStorage.setItem('bd_user_session', JSON.stringify(refreshed));
+        syncProfileNicknameUI();
+
+        if (addon.fb && addon.fb.db && refreshed.friendCode) {
+          try {
+            await addon.fb.setDoc(addon.fb.doc(addon.fb.db, 'domino_users', refreshed.friendCode), {
+              uid: refreshed.uid,
+              name: refreshed.name,
+              nickname: refreshed.nickname || '',
+              friendCode: refreshed.friendCode,
+              updatedAt: Date.now()
+            }, { merge: true });
+          } catch (e) {}
+        }
+        window.showToast?.(newNick ? ('✅ Profil və @' + newNick + ' ləqəbi yadda saxlanıldı!') : '✅ Profil məlumatları yadda saxlanıldı!');
+      };
+
+      // Direct invite to room by ID code or Unique Nickname
+      window.invitePlayerByCodeOrNick = async function() {
+        const inp = document.getElementById('lobby-direct-invite-input');
+        const q = inp ? inp.value.trim() : '';
+        const me = getCurrentUser();
+        if (q.length < 3) return window.showToast?.('Düzgün ID kodu və ya ləqəb daxil edin!');
+        try {
+          const target = await findRealPlayerInDb(q);
+          if (!target || !target.friendCode) {
+            return window.showToast?.('❌ Belə ID kodlu və ya ləqəbli real oyunçu tapılmadı!');
+          }
+          if (target.friendCode === me.friendCode) {
+            return window.showToast?.('Özünə dəvət göndərə bilməzsən!');
+          }
+          if (inp) inp.value = '';
+          const displayLabel = target.nickname ? `${target.name} (@${target.nickname})` : target.name;
+          if (typeof window.inviteFriendToRoomByCode === 'function') {
+            window.inviteFriendToRoomByCode(target.friendCode, displayLabel);
+          }
+        } catch (e) {
+          window.showToast?.('⚠️ Oyunçu axtarışı üçün internet/server bağlantısı lazımdır.');
+        }
+      };
+
       // 2. Render Friends & Friend Requests cleanly
       function renderFriendsUI() {
         addon.friends = JSON.parse(localStorage.getItem('bd_friends_v2') || '[]');
@@ -4509,19 +4688,20 @@
         if (!box) return;
 
         if (addon.friends.length === 0) {
-          box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun kodunu yaz və ya WhatsApp-la dəvət et.`;
+          box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən real oyunçunun ID kodunu və ya ləqəbini yaz.`;
           return;
         }
 
         box.innerHTML = addon.friends.map(item => {
           const code = typeof item === 'string' ? item : item.code;
+          const nickTag = (typeof item === 'object' && item.nickname) ? ` <span style="color:var(--gold-light); font-size:11.5px;">(@${item.nickname})</span>` : '';
           const name = typeof item === 'string' ? ('Oyunçu (' + code + ')') : (item.name || ('Oyunçu (' + code + ')'));
           const safeName = name.replace(/'/g, '');
           return `
             <div class="room-row" style="text-align:left;">
               <div>
-                <b>👤 ${name}</b>
-                <div style="font-size:11px; color:var(--emerald);">● Kod: ${code}</div>
+                <b>👤 ${name}${nickTag}</b>
+                <div style="font-size:11px; color:var(--emerald);">● ID Kod: ${code}</div>
               </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" class="btn btn-gold btn-sm" onclick="bdOpenPrivateChat('${code}', '${safeName}')">💬 Çat / Səs</button>
@@ -4545,14 +4725,16 @@
 
         container.innerHTML = addon.requests.map(r => {
           const safeName = (r.fromName || 'Oyunçu').replace(/'/g, '');
+          const safeNick = (r.fromNickname || '').replace(/'/g, '');
+          const nickTag = safeNick ? ` (@${safeNick})` : '';
           return `
             <div class="room-row" style="text-align:left;">
               <div>
-                <b>👤 ${r.fromName || 'Oyunçu'} (${r.fromCode})</b>
+                <b>👤 ${r.fromName || 'Oyunçu'}${nickTag} [${r.fromCode}]</b>
                 <div style="font-size:11px; color:var(--gold-light);">Sənə dostluq sorğusu göndərib</div>
               </div>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-emerald btn-sm" onclick="bdAcceptFriendRequest('${r.id || ''}', '${r.fromCode}', '${safeName}')" title="Qəbul et">✓</button>
+                <button type="button" class="btn btn-emerald btn-sm" onclick="bdAcceptFriendRequest('${r.id || ''}', '${r.fromCode}', '${safeName}', '${safeNick}')" title="Qəbul et">✓</button>
                 <button type="button" class="btn btn-danger btn-sm" onclick="bdRejectFriendRequest('${r.id || ''}', '${r.fromCode}')" title="Rədd et">✕</button>
               </div>
             </div>
@@ -4560,45 +4742,63 @@
         }).join('');
       }
 
-      // 3. Wrap addFriendByCode & switchMainTab cleanly without touching original script
+      // 3. Strictly search & send friend request ONLY to REAL registered players in Firestore
       window.addFriendByCode = async function() {
         const inp = document.getElementById('friend-code-input');
-        const code = inp ? inp.value.trim().toUpperCase() : '';
+        const rawQuery = inp ? inp.value.trim() : '';
         const me = getCurrentUser();
-        if (code.length < 4) return window.showToast?.('Düzgün dost kodu daxil edin!');
-        if (code === me.friendCode) return window.showToast?.('Öz dost kodunu yaza bilməzsən!');
-
-        let targetName = 'Oyunçu (' + code + ')';
-        if (addon.fb && addon.fb.db) {
-          try {
-            const uSnap = await addon.fb.getDoc(addon.fb.doc(addon.fb.db, 'domino_users', code));
-            if (uSnap.exists() && uSnap.data().name) targetName = uSnap.data().name;
-            const reqId = me.friendCode + '_to_' + code;
-            await addon.fb.setDoc(addon.fb.doc(addon.fb.db, 'domino_friend_requests', reqId), {
-              fromCode: me.friendCode,
-              fromName: me.name,
-              toCode: code,
-              toName: targetName,
-              status: 'pending',
-              createdAt: Date.now()
-            });
-          } catch (e) {}
+        if (rawQuery.length < 3) {
+          return window.showToast?.('Düzgün ID kodu və ya ləqəb daxil edin!');
         }
 
-        const exists = addon.friends.some(f => (typeof f === 'string' ? f : f.code) === code);
-        if (!exists) {
-          addon.friends.push({ code, name: targetName });
-          saveAddon();
+        let targetUser = null;
+        try {
+          targetUser = await findRealPlayerInDb(rawQuery);
+        } catch (e) {
+          return window.showToast?.('⚠️ Server bağlantısı yoxdur — real oyunçular yoxlanıla bilmədi.');
         }
+
+        if (!targetUser || !targetUser.friendCode) {
+          return window.showToast?.('❌ Belə ID kodlu və ya ləqəbli oyunçu oyunda tapılmadı!');
+        }
+
+        const targetCode = String(targetUser.friendCode).toUpperCase();
+        if (targetCode === String(me.friendCode).toUpperCase() || (me.nickname && targetUser.nickname === me.nickname)) {
+          return window.showToast?.('Özünü dost kimi əlavə edə bilməzsən!');
+        }
+
+        const targetName = targetUser.name || ('Oyunçu (' + targetCode + ')');
+        const targetNick = targetUser.nickname || '';
+
+        const alreadyFriend = addon.friends.some(f => (typeof f === 'string' ? f : f.code) === targetCode);
+        if (alreadyFriend) {
+          return window.showToast?.('ℹ️ ' + targetName + ' artıq dost siyahındadır!');
+        }
+
+        try {
+          const reqId = me.friendCode + '_to_' + targetCode;
+          await addon.fb.setDoc(addon.fb.doc(addon.fb.db, 'domino_friend_requests', reqId), {
+            fromCode: me.friendCode,
+            fromName: me.name,
+            fromNickname: me.nickname || '',
+            toCode: targetCode,
+            toName: targetName,
+            toNickname: targetNick,
+            status: 'pending',
+            createdAt: Date.now()
+          });
+        } catch (e) {
+          return window.showToast?.('❌ Dostluq sorğusu göndərilərkən xəta baş verdi.');
+        }
+
         if (inp) inp.value = '';
-        renderFriendsUI();
-        window.switchFriendSubtab?.('list');
-        window.showToast?.('📨 Dostluq sorğusu göndərildi: ' + targetName + ' (' + code + ')');
+        const nickDisplay = targetNick ? ` (@${targetNick})` : '';
+        window.showToast?.('📨 Real oyunçuya dostluq sorğusu göndərildi: ' + targetName + nickDisplay + ' [' + targetCode + ']');
       };
 
-      window.bdAcceptFriendRequest = async function(reqId, fromCode, fromName) {
+      window.bdAcceptFriendRequest = async function(reqId, fromCode, fromName, fromNickname) {
         if (!addon.friends.some(f => (typeof f === 'string' ? f : f.code) === fromCode)) {
-          addon.friends.push({ code: fromCode, name: fromName || ('Oyunçu (' + fromCode + ')') });
+          addon.friends.push({ code: fromCode, name: fromName || ('Oyunçu (' + fromCode + ')'), nickname: fromNickname || '' });
         }
         addon.requests = addon.requests.filter(r => r.id !== reqId && r.fromCode !== fromCode);
         saveAddon();
@@ -4964,7 +5164,8 @@
         const origSwitchTab = window.switchMainTab;
         window.switchMainTab = function(tabName) {
           origSwitchTab(tabName);
-          if (tabName === 'friends') {
+          if (tabName === 'friends' || tabName === 'profile') {
+            syncProfileNicknameUI();
             renderFriendsUI();
             renderRequestsUI();
           }
@@ -4990,9 +5191,19 @@
               fbApi.setDoc(fbApi.doc(fbApi.db, 'domino_users', me.friendCode), {
                 uid: me.uid,
                 name: me.name,
+                nickname: me.nickname || '',
                 friendCode: me.friendCode,
                 updatedAt: Date.now()
               }, { merge: true });
+              if (me.nickname) {
+                fbApi.setDoc(fbApi.doc(fbApi.db, 'domino_nicknames', me.nickname.toLowerCase()), {
+                  nickname: me.nickname.toLowerCase(),
+                  friendCode: me.friendCode,
+                  uid: me.uid,
+                  name: me.name,
+                  updatedAt: Date.now()
+                }, { merge: true });
+              }
 
               const q = fbApi.query(
                 fbApi.collection(fbApi.db, 'domino_friend_requests'),
@@ -5015,6 +5226,7 @@
       }
 
       injectVoiceUI();
+      syncProfileNicknameUI();
       renderFriendsUI();
       renderRequestsUI();
       saveAddon();
