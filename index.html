@@ -6442,7 +6442,7 @@
     window.bdOpenTableGiftModal = function() {
       const st = getSt();
       if (!st || !st.game || !Array.isArray(st.game.opponents) || st.game.opponents.length === 0) {
-        return window.showToast?.('Masada hədiyyə göndərmək üçün oyunçu yoxdur.');
+        return window.bdOpenGiftModal('', 'Baxış rejimi (Masada hələ rəqib yoxdur)', 'table_preview', '', []);
       }
       const recs = st.game.opponents.map(o => ({
         code: o.friendCode || '',
@@ -6463,7 +6463,7 @@
         });
       }
       if (recs.length === 0) {
-        return window.showToast?.('Otaqda səndən başqa iştirakçı hələ yoxdur.');
+        return window.bdOpenGiftModal('', 'Baxış rejimi (Otaqda hələ iştirakçı yoxdur)', 'chatroom_preview', '', []);
       }
       window.bdOpenGiftModal('', recs[0].name, 'chatroom', '', recs);
     };
@@ -6589,7 +6589,7 @@
         gBtn.id = 'btn-table-gift';
         gBtn.className = 'btn btn-gold btn-sm';
         gBtn.textContent = '🎁 Hədiyyə';
-        gBtn.onclick = window.bdOpenTableGiftModal;
+        gBtn.onclick = function() { window.bdOpenTableGiftModal(); };
         gameHudVoiceBtn.parentNode.insertBefore(gBtn, gameHudVoiceBtn);
       }
 
@@ -6619,7 +6619,7 @@
         crGiftBtn.className = 'btn btn-gold btn-sm';
         crGiftBtn.textContent = '🎁';
         crGiftBtn.title = 'Otaq iştirakçısına hədiyyə göndər';
-        crGiftBtn.onclick = window.bdOpenChatRoomGiftModal;
+        crGiftBtn.onclick = function() { window.bdOpenChatRoomGiftModal(); };
         crShareBtn.parentNode.insertBefore(crGiftBtn, crShareBtn);
       }
 
@@ -6724,10 +6724,11 @@
     }
 
     async function sendExtraCrystalGift(gift) {
+      const lblCheck = document.getElementById('gift-target-label')?.textContent || '';
       const noticeEl = document.getElementById('gift-no-recipient-notice');
-      if (noticeEl && noticeEl.style.display !== 'none') {
+      if (lblCheck.includes('Baxış rejimi') || (noticeEl && noticeEl.style.display !== 'none')) {
         if (typeof window.showToast === 'function') {
-          window.showToast('👀 Hədiyyə göndərmək üçün masada və ya otaqda oyunçu olmalıdır!');
+          window.showToast('👀 Hazırda baxış rejimindəsən — göndərmək üçün otağa və ya masaya kiminsə qoşulmasını gözlə!');
         }
         return;
       }
