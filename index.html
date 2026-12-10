@@ -1513,7 +1513,10 @@
         <div style="font-weight: 800; color: var(--gold);" id="hud-mode">Klassik 101 • 1vs1</div>
         <div style="font-size: 11px; color: #cbd5e1;" id="hud-score">Sən: 0 | Rəqib: 0</div>
       </div>
-      <button type="button" class="btn btn-dark btn-sm" onclick="openModal('modal-chat')">💬 Çat</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn btn-dark btn-sm" id="btn-table-voice" onclick="bdToggleTableVoiceCall()">🎙️ Səs</button>
+        <button type="button" class="btn btn-dark btn-sm" onclick="openModal('modal-chat')">💬 Çat</button>
+      </div>
     </div>
 
     <div class="opp-bar" id="opp-bar"></div>
@@ -5340,5 +5343,159 @@
     })();
   </script>
 
+
+<script>
+(function() {
+  // 1. DOSTLUQDAN ÇIXARMA (UNFRIEND) - Həm lokal, həm Firebase qarşılıqlı silmə
+  window.removeFriend = async function(friendCode, friendName) {
+    const cleanCode = String(friendCode || '').trim().toUpperCase();
+    if (!cleanCode) return;
+    if (!confirm((friendName || cleanCode) + ' adlı istifadəçini dostluqdan çıxarmaq istəyirsiniz?')) return;
+
+    if (window.state && Array.isArray(state.friends)) {
+      state.friends = state.friends.filter(c => String(c).toUpperCase() !== cleanCode);
+      if (state.friendProfiles) delete state.friendProfiles[cleanCode];
+      localStorage.setItem('bd_friend_profiles_v1', JSON.stringify(state.friendProfiles || {}));
+      if (typeof saveAll === 'function') saveAll();
+    }
+
+    const v2List = JSON.parse(localStorage.getItem('bd_friends_v2') || '[]')
+      .filter(item => String(typeof item === 'string' ? item : item.code).toUpperCase() !== cleanCode);
+    localStorage.setItem('bd_friends_v2', JSON.stringify(v2List));
+
+    const fb = (window.state && state.fb && state.fb.db) ? state.fb : null;
+    const myCode = (window.state && state.user && state.user.friendCode) ? String(state.user.friendCode).toUpperCase() : '';
+    if (fb && myCode) {
+      try {
+        const myRef = fb.doc(fb.db, 'domino_players', myCode);
+        const theirRef = fb.doc(fb.db, 'domino_players', cleanCode);
+
+        const [mySnap, theirSnap] = await Promise.all([fb.getDoc(myRef), fb.getDoc(theirRef)]);
+        if (mySnap.exists()) {
+          const d = mySnap.data();
+          const newFriends = (d.friends || []).filter(c => String(c).toUpperCase() !== cleanCode);
+          const newNames = { ...(d.friendNames || {}) };
+          delete newNames[cleanCode];
+          await fb.setDoc(myRef, { friends: newFriends, friendNames: newNames }, { merge: true });
+        }
+        if (theirSnap.exists()) {
+          const d = theirSnap.data();
+          const newFriends = (d.friends || []).filter(c => String(c).toUpperCase() !== myCode);
+          const newNames = { ...(d.friendNames || {}) };
+          delete newNames[myCode];
+          await fb.setDoc(theirRef, { friends: newFriends, friendNames: newNames }, { merge: true });
+        }
+      } catch (e) {
+        console.warn('Unfriend sync error:', e);
+      }
+    }
+
+    if (typeof renderFriendsList === 'function') renderFriendsList();
+    window.showToast?.('🗑️ ' + (friendName || cleanCode) + ' dostluqdan çıxarıldı.');
+  };
+
+  window.renderFriendsList = function() {
+    const box = document.getElementById('friends-list-box');
+    const fBadge = document.getElementById('friends-count-badge');
+    const list = (window.state && Array.isArray(state.friends)) ? state.friends : [];
+    if (fBadge) fBadge.textContent = list.length;
+    if (!box) return;
+
+    if (list.length === 0) {
+      box.innerHTML = `Siyahıda hələ dost yoxdur. <b>"Axtar"</b> bölməsindən dostunun kodunu yaz və ya WhatsApp-la dəvət et.`;
+      return;
+    }
+
+    box.innerHTML = list.map(code => {
+      const clean = String(code).toUpperCase();
+      const fname = (state.friendProfiles && state.friendProfiles[clean]) || ('Oyunçu #' + clean);
+      const safeName = fname.replace(/'/g, '');
+      return `
+        <div class="room-row" style="text-align:left;">
+          <div>
+            <b>👤 ${fname}</b>
+            <div style="font-size:11px; color:var(--emerald);">● Kod: ${clean}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+            <button type="button" class="btn btn-gold btn-sm" onclick="openDirectChat('${clean}')">💬 Söhbət</button>
+            <button type="button" class="btn btn-emerald btn-sm" onclick="inviteFriendToRoomByCode && inviteFriendToRoomByCode('${clean}', '${safeName}')">🎮 Dəvət</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeFriend('${clean}', '${safeName}')" title="Dostluqdan çıxar">✖</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  };
+
+  // 2. RANDOM (TƏSADÜFİ) RƏQİB TAPMAQ - Rejim, oyunçu sayı və mərcə görə
+  window.quickRandomMatch = async function() {
+    if (!window.state) return;
+    if (state.silver < state.bet) {
+      window.showToast?.('Depozit üçün gümüşünüz çatmır!');
+      if (typeof openCrystalShop === 'function') openCrystalShop();
+      return;
+    }
+
+    window.showToast?.('🔍 Təsadüfi rəqib axtarılır...');
+
+    let rooms = Array.isArray(state.liveRooms) ? [...state.liveRooms] : [];
+    if (state.fb && state.fb.db) {
+      try {
+        const snap = await state.fb.getDocs(state.fb.collection(state.fb.db, 'domino_rooms'));
+        rooms = [];
+        snap.forEach(d => rooms.push({ code: d.id, ...d.data() }));
+      } catch (e) {}
+    }
+
+    const now = Date.now();
+    const matchedRoom = rooms.find(r =>
+      (!r.password || !String(r.password).trim()) &&
+      r.status === 'waiting' &&
+      (r.players || []).length < (r.maxPlayers || state.playersCount) &&
+      (r.mode || 'classic') === state.mode &&
+      Number(r.maxPlayers || 2) === Number(state.playersCount) &&
+      Number(r.bet || 250) === Number(state.bet) &&
+      (now - (r.updatedAt || r.createdAt || now) < 900000)
+    );
+
+    if (matchedRoom && typeof executeJoinRoom === 'function') {
+      window.showToast?.('⚡ Rəqib tapıldı! Masaya qoşulursunuz...');
+      await executeJoinRoom(matchedRoom.code);
+    } else if (typeof createRoomInternal === 'function') {
+      await createRoomInternal({
+        roomName: state.user.name + ' (Random Masa)',
+        password: '',
+        mode: state.mode,
+        maxPlayers: state.playersCount,
+        bet: state.bet
+      });
+      window.showToast?.('⏳ Açıq masa yaradıldı, random rəqib gözlənilir...');
+    }
+  };
+
+  // 3. MASADA CANLI SƏSLİ DANIŞIQ DÜYMƏSİNİN VİZUAL VƏZİYYƏTİ
+  const _origVoiceToggle = window.bdToggleTableVoiceCall;
+  window.bdToggleTableVoiceCall = async function() {
+    const btn = document.getElementById('btn-table-voice');
+    if (typeof _origVoiceToggle === 'function') {
+      await _origVoiceToggle();
+      setTimeout(() => {
+        if (!btn) return;
+        const isActive = btn.dataset.active === '1';
+        if (!isActive) {
+          btn.dataset.active = '1';
+          btn.classList.remove('btn-dark');
+          btn.classList.add('btn-emerald');
+          btn.innerHTML = '🔊 Səs Açıq';
+        } else {
+          btn.dataset.active = '0';
+          btn.classList.remove('btn-emerald');
+          btn.classList.add('btn-dark');
+          btn.innerHTML = '🎙️ Səs';
+        }
+      }, 250);
+    }
+  };
+})();
+</script>
 </body>
 </html>
