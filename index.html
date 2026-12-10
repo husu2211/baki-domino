@@ -4104,6 +4104,7 @@
               </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" class="btn btn-gold btn-sm" onclick="openDirectChat('${code}')">💬 Söhbət</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeFriend('${code}', '${fname.replace(/'/g, '')}')" title="Dostluqdan çıxar">✖</button>
               </div>
             </div>
           `;
@@ -4306,6 +4307,10 @@
       window._bdGetCurrentState = function() {
         return state;
       };
+      window.state = state;
+      window.saveAll = saveAll;
+      window.createRoomInternal = createRoomInternal;
+      window.executeJoinRoom = executeJoinRoom;
 
       window._bdBridge = {
         setFirebase(fbApi) {
@@ -4819,8 +4824,9 @@
                 <div style="font-size:11px; color:var(--emerald);">● ID Kod: ${code}</div>
               </div>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-gold btn-sm" onclick="bdOpenPrivateChat('${code}', '${safeName}')">💬 Çat / Səs</button>
+                <button type="button" class="btn btn-gold btn-sm" onclick="openDirectChat('${code}')">💬 Çat / Səs</button>
                 <button type="button" class="btn btn-emerald btn-sm" onclick="inviteFriendToRoomByCode('${code}', '${safeName}')">🎮 Oyuna Dəvət</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeFriend('${code}', '${safeName}')" title="Dostluqdan çıxar">✖</button>
               </div>
             </div>
           `;
@@ -4909,6 +4915,10 @@
       window.bdAcceptFriendRequest = async function(reqId, fromCode, fromName, fromNickname) {
         if (!addon.friends.some(f => (typeof f === 'string' ? f : f.code) === fromCode)) {
           addon.friends.push({ code: fromCode, name: fromName || ('Oyunçu (' + fromCode + ')'), nickname: fromNickname || '' });
+        }
+        if (window.state && Array.isArray(window.state.friends) && !window.state.friends.includes(fromCode)) {
+          window.state.friends.push(fromCode);
+          if (window.state.friendProfiles && fromName) window.state.friendProfiles[fromCode] = fromName;
         }
         addon.requests = addon.requests.filter(r => r.id !== reqId && r.fromCode !== fromCode);
         saveAddon();
@@ -5353,7 +5363,7 @@
     if (!confirm((friendName || cleanCode) + ' adlı istifadəçini dostluqdan çıxarmaq istəyirsiniz?')) return;
 
     if (window.state && Array.isArray(state.friends)) {
-      state.friends = state.friends.filter(c => String(c).toUpperCase() !== cleanCode);
+      state.friends = state.friends.filter(c => String(typeof c === 'string' ? c : c.code).toUpperCase() !== cleanCode);
       if (state.friendProfiles) delete state.friendProfiles[cleanCode];
       localStorage.setItem('bd_friend_profiles_v1', JSON.stringify(state.friendProfiles || {}));
       if (typeof saveAll === 'function') saveAll();
@@ -5406,9 +5416,10 @@
       return;
     }
 
-    box.innerHTML = list.map(code => {
-      const clean = String(code).toUpperCase();
-      const fname = (state.friendProfiles && state.friendProfiles[clean]) || ('Oyunçu #' + clean);
+    box.innerHTML = list.map(item => {
+      const clean = String(typeof item === 'string' ? item : item.code).toUpperCase();
+      const objName = (typeof item === 'object' && item.name) ? item.name : '';
+      const fname = (state.friendProfiles && state.friendProfiles[clean]) || objName || ('Oyunçu #' + clean);
       const safeName = fname.replace(/'/g, '');
       return `
         <div class="room-row" style="text-align:left;">
