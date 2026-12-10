@@ -1229,6 +1229,18 @@
         </div>
       </div>
 
+      <!-- Dedicated Chat & Voice Rooms Card ("Çayxana Söhbət Otaqları") -->
+      <div class="card-box" onclick="openChatRoomsHub()" style="background:linear-gradient(135deg, #132f66 0%, #0a1b3d 100%); border:1.5px solid rgba(56, 189, 248, 0.45); display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:42px; height:42px; border-radius:13px; background:rgba(56,189,248,0.2); border:1px solid rgba(56,189,248,0.5); display:flex; align-items:center; justify-content:center; font-size:22px;">🎙️</div>
+          <div>
+            <div style="font-weight:900; font-size:14.5px; color:#f8fafc;">Söhbət Otaqları <span style="background:var(--emerald); color:#042f2e; font-size:10px; font-weight:900; padding:2px 7px; border-radius:999px; margin-left:4px;" id="chat-rooms-live-badge">0 canlı</span></div>
+            <div style="font-size:11.5px; color:#93c5fd;">Dominodan kənar • Öz otağını yarat, yazış və səsli danış</div>
+          </div>
+        </div>
+        <span style="color:var(--gold-light); font-weight:900; font-size:18px;">›</span>
+      </div>
+
       <!-- Daily Gift Card -->
       <div class="card-box" onclick="claimDailyBonus()" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
         <div style="display:flex; align-items:center; gap:12px;">
@@ -5508,5 +5520,673 @@
   };
 })();
 </script>
+
+  <!-- =========================================================================
+       DEDICATED CHAT & VOICE ROOMS HUB (DOMİNODAN KƏNAR SÖHBƏT OTAQLARI)
+       ========================================================================= -->
+  <div id="screen-chat-rooms" class="screen" style="gap:10px; padding-bottom:24px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:10px 14px;">
+      <button type="button" class="btn btn-dark btn-sm" onclick="closeChatRoomsHub()">← Geri</button>
+      <div style="text-align:center;">
+        <div style="font-family:'Cinzel',serif; font-size:16px; font-weight:900; color:var(--gold);">🎙️ SÖHBƏT OTAQLARI</div>
+        <div style="font-size:10.5px; color:var(--text-muted);">Oyunsuz • Yalnız yazışma və canlı səsli danışıq</div>
+      </div>
+      <button type="button" class="btn btn-gold btn-sm" onclick="openModal('modal-create-chatroom')">➕ Otaq Yarat</button>
+    </div>
+
+    <!-- Quick Create Banner -->
+    <div class="card-box" style="background:linear-gradient(135deg, #0e3826 0%, #082217 100%); border-color:rgba(52,211,153,0.4); display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <div>
+        <div style="font-weight:900; font-size:14px; color:#fff;">Öz Söhbət Otağını Aç</div>
+        <div style="font-size:11.5px; color:#a7f3d0;">Dostlarını yığ, həm yazışın, həm də canlı səslə danışın.</div>
+      </div>
+      <button type="button" class="btn btn-emerald btn-sm" onclick="openModal('modal-create-chatroom')" style="white-space:nowrap;">🎙️ Yeni Otaq</button>
+    </div>
+
+    <div class="section-kicker" style="margin-top:4px;">AKTİV SÖHBƏT OTAQLARI (<span id="chat-rooms-total-count">0</span>)</div>
+    <div id="chat-rooms-list-container" style="display:flex; flex-direction:column; gap:8px;">
+      <div class="card-box" style="text-align:center; color:var(--text-muted); font-size:13px; padding:24px 12px;">
+        Hazırda aktiv söhbət otağı yoxdur. <b>"➕ Otaq Yarat"</b> düyməsinə basıb ilk otağı sən aç!
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE CHAT & VOICE ROOM SCREEN -->
+  <div id="screen-chat-room-active" class="screen" style="height:100dvh; justify-content:space-between; gap:8px; padding:10px;">
+    <!-- Top Bar -->
+    <div style="display:flex; align-items:center; justify-content:space-between; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:10px 12px; gap:8px;">
+      <button type="button" class="btn btn-danger btn-sm" onclick="leaveActiveChatRoom()">Çıxış</button>
+      <div style="text-align:center; flex:1; min-width:0;">
+        <div style="font-weight:900; font-size:15px; color:var(--gold-light); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="active-cr-title">Söhbət Otağı</div>
+        <div style="font-size:11px; color:var(--emerald);" id="active-cr-subtitle">Otaq: #CH-0000 • 1 nəfər</div>
+      </div>
+      <button type="button" class="btn btn-dark btn-sm" onclick="shareChatRoomWhatsApp()">📲 Dəvət</button>
+    </div>
+
+    <!-- Participants Strip & Live Voice Call Bar -->
+    <div class="card-box" style="padding:10px 12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="voice-pulse"></span>
+          <div>
+            <div style="font-weight:800; font-size:12.5px;" id="cr-voice-status-text">Canlı Səsli Danışıq (Mikrofon)</div>
+            <div style="font-size:10.5px; color:var(--text-muted);" id="cr-voice-sub-text">Qoşulmaq üçün mikrofonu aç</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-emerald btn-sm" id="btn-cr-voice-toggle" onclick="toggleChatRoomVoice()">🎙️ Səsi Aç</button>
+      </div>
+      <div id="active-cr-members" style="display:flex; gap:6px; overflow-x:auto; padding-top:6px; border-top:1px solid rgba(147,197,253,0.12);"></div>
+    </div>
+
+    <!-- Live Chat Messages Area -->
+    <div id="active-cr-messages" style="flex:1; overflow-y:auto; background:rgba(4,11,26,0.72); border:1px solid var(--border-subtle); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+      <div style="text-align:center; color:var(--text-muted); font-size:12px; margin:auto;">Otağa xoş gəldiniz! Yazışmağa başlaya bilərsiniz.</div>
+    </div>
+
+    <!-- Quick Phrases & Message Input -->
+    <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:16px; padding:8px 10px;">
+      <div style="margin-bottom:6px; white-space:nowrap; overflow-x:auto; padding-bottom:2px;">
+        <span class="phrase-chip" onclick="sendChatRoomMessage('Salam hamıya! 👋')">Salam hamıya! 👋</span>
+        <span class="phrase-chip" onclick="sendChatRoomMessage('Səsli danışığa qoşulun 🎙️')">Səsli danışığa qoşulun 🎙️</span>
+        <span class="phrase-chip" onclick="sendChatRoomMessage('Necəsiniz, nə var nə yox? ☕')">Necəsiniz? ☕</span>
+        <span class="phrase-chip" onclick="sendChatRoomMessage('Kim domino oynamaq istəyir? 🁣')">Kim domino oynayır? 🁣</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="active-cr-input" class="input-field" placeholder="Otağa mesaj yaz..." onkeydown="if(event.key==='Enter') sendChatRoomMessage()">
+        <button type="button" class="btn btn-gold btn-sm" onclick="sendChatRoomMessage()">Göndər</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE NEW CHAT ROOM -->
+  <div id="modal-create-chatroom" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🎙️ YENİ SÖHBƏT OTAĞI YARAT</div>
+        <button type="button" class="close-btn" onclick="closeModal('modal-create-chatroom')">✕</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div class="section-kicker">Otağın Adı</div>
+        <input type="text" id="cr-create-name" class="input-field" placeholder="Məs: Bakı Çayxanası, Gecə Söhbəti..." maxlength="28">
+      </div>
+      <div style="margin-bottom:10px;">
+        <div class="section-kicker">Mövzu / Açıqlama (İstəyə bağlı)</div>
+        <input type="text" id="cr-create-topic" class="input-field" placeholder="Məs: Səmimi söhbət, musiqi, tanışlıq..." maxlength="45">
+      </div>
+      <div style="margin-bottom:14px;">
+        <div class="section-kicker">Otaq Şifrəsi (Açıq otaq üçün boş qoy)</div>
+        <input type="text" id="cr-create-pass" class="input-field" placeholder="Şifrə istəmirsənsə boş qoy..." maxlength="12">
+      </div>
+      <button type="button" class="btn btn-gold" onclick="createNewChatRoom()">🟢 Söhbət Otağını Yarat</button>
+    </div>
+  </div>
+
+  <!-- MODAL: ENTER CHAT ROOM PASSWORD -->
+  <div id="modal-chatroom-pass" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🔒 ŞİFRƏLİ SÖHBƏT OTAĞI</div>
+        <button type="button" class="close-btn" onclick="closeModal('modal-chatroom-pass')">✕</button>
+      </div>
+      <input type="text" id="cr-join-pass-input" class="input-field" placeholder="Otaq şifrəsini yazın..." style="margin-bottom:12px;">
+      <button type="button" class="btn btn-gold" onclick="confirmLockedChatRoomJoin()">Otağa Daxil Ol</button>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    const crState = {
+      rooms: [],
+      hubUnsub: null,
+      activeRoomCode: null,
+      activeRoomUnsub: null,
+      pendingLockedChatRoom: null,
+      voiceActive: false,
+      localStream: null,
+      pcs: {},
+      voiceUnsubs: []
+    };
+
+    function getFb() {
+      return (window.state && window.state.fb && window.state.fb.db) ? window.state.fb : null;
+    }
+
+    function getMe() {
+      const u = (window.state && window.state.user) ? window.state.user : JSON.parse(localStorage.getItem('bd_user_session') || 'null');
+      return u || { uid: 'guest_' + Date.now(), name: 'Oyunçu', friendCode: 'G8KARW' };
+    }
+
+    function switchToScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const el = document.getElementById(id);
+      if (el) el.classList.add('active');
+    }
+
+    // Subscribe to all active Chat Rooms in Firebase
+    function subscribeChatRoomsHub() {
+      const fb = getFb();
+      if (!fb) return;
+      if (crState.hubUnsub) crState.hubUnsub();
+      try {
+        const q = fb.query(fb.collection(fb.db, 'domino_chat_rooms'), fb.where('status', '==', 'active'));
+        crState.hubUnsub = fb.onSnapshot(q, (snap) => {
+          const list = [];
+          const now = Date.now();
+          snap.forEach(d => {
+            const data = d.data();
+            if (now - (data.updatedAt || data.createdAt || now) < 10800000) {
+              list.push({ code: d.id, ...data });
+            }
+          });
+          list.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          crState.rooms = list;
+          const badge = document.getElementById('chat-rooms-live-badge');
+          if (badge) badge.textContent = list.length + ' canlı';
+          const totalEl = document.getElementById('chat-rooms-total-count');
+          if (totalEl) totalEl.textContent = String(list.length);
+          renderChatRoomsList(list);
+        });
+      } catch (e) {}
+    }
+
+    function renderChatRoomsList(rooms) {
+      const box = document.getElementById('chat-rooms-list-container');
+      if (!box) return;
+      if (!rooms || rooms.length === 0) {
+        box.innerHTML = `
+          <div class="card-box" style="text-align:center; color:var(--text-muted); font-size:13px; padding:24px 12px;">
+            Hazırda aktiv söhbət otağı yoxdur. <b>"➕ Otaq Yarat"</b> düyməsinə basıb öz söhbət otağını yarat!
+          </div>`;
+        return;
+      }
+      box.innerHTML = rooms.map(r => {
+        const locked = Boolean(r.password && String(r.password).trim());
+        const members = Array.isArray(r.members) ? r.members : [];
+        const voiceCount = members.filter(m => m.voiceOn).length;
+        return `
+          <div class="card-box" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:900; font-size:14.5px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${String(r.roomName || 'Söhbət Otağı').replace(/</g, '&lt;')} ${locked ? '🔒' : '🔓'}
+              </div>
+              <div style="font-size:11.5px; color:#93c5fd; margin-top:2px;">
+                ${r.topic ? String(r.topic).replace(/</g, '&lt;') + ' • ' : ''}Yaradan: <b>${String(r.ownerName || 'Oyunçu').replace(/</g, '&lt;')}</b>
+              </div>
+              <div style="font-size:11px; color:var(--emerald); margin-top:4px; font-weight:700;">
+                👥 ${members.length} nəfər otaqdadır ${voiceCount > 0 ? `• 🎙️ ${voiceCount} nəfər danışır` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" onclick="attemptJoinChatRoom('${r.code}')">Qoşul →</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.openChatRoomsHub = function() {
+      switchToScreen('screen-chat-rooms');
+      subscribeChatRoomsHub();
+      renderChatRoomsList(crState.rooms);
+    };
+
+    window.closeChatRoomsHub = function() {
+      switchToScreen('screen-menu');
+    };
+
+    window.createNewChatRoom = async function() {
+      const me = getMe();
+      const nameInp = document.getElementById('cr-create-name');
+      const topicInp = document.getElementById('cr-create-topic');
+      const passInp = document.getElementById('cr-create-pass');
+
+      const roomName = (nameInp?.value || '').trim() || (me.name + ' • Söhbət Otağı');
+      const topic = (topicInp?.value || '').trim() || 'Sərbəst yazışma və səsli danışıq';
+      const password = (passInp?.value || '').trim();
+      const code = 'CH-' + Math.floor(1000 + Math.random() * 9000);
+
+      if (nameInp) nameInp.value = '';
+      if (topicInp) topicInp.value = '';
+      if (passInp) passInp.value = '';
+      window.closeModal?.('modal-create-chatroom');
+
+      const roomData = {
+        code,
+        roomName,
+        topic,
+        password,
+        ownerUid: me.uid,
+        ownerName: me.name,
+        status: 'active',
+        members: [{ uid: me.uid, name: me.name, code: me.friendCode, voiceOn: false, joinedAt: Date.now() }],
+        messages: [{
+          id: Date.now() + '_sys',
+          uid: 'system',
+          sender: 'Sistem',
+          text: `🎙️ "${roomName}" söhbət otağı yaradıldı!`,
+          ts: Date.now()
+        }],
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
+      const fb = getFb();
+      if (fb) {
+        try {
+          await fb.setDoc(fb.doc(fb.db, 'domino_chat_rooms', code), roomData);
+        } catch (e) {}
+      }
+
+      enterActiveChatRoom(code, roomData);
+    };
+
+    window.attemptJoinChatRoom = function(code) {
+      const r = crState.rooms.find(x => x.code === code);
+      if (!r) return window.showToast?.('Otaq tapılmadı!');
+      if (r.password && String(r.password).trim()) {
+        crState.pendingLockedChatRoom = r;
+        const inp = document.getElementById('cr-join-pass-input');
+        if (inp) inp.value = '';
+        window.openModal?.('modal-chatroom-pass');
+      } else {
+        joinChatRoomByCode(code);
+      }
+    };
+
+    window.confirmLockedChatRoomJoin = function() {
+      const r = crState.pendingLockedChatRoom;
+      if (!r) return;
+      const entered = (document.getElementById('cr-join-pass-input')?.value || '').trim();
+      if (entered !== String(r.password).trim()) {
+        return window.showToast?.('❌ Otaq şifrəsi yanlışdır!');
+      }
+      window.closeModal?.('modal-chatroom-pass');
+      joinChatRoomByCode(r.code);
+    };
+
+    async function joinChatRoomByCode(code) {
+      const fb = getFb();
+      const me = getMe();
+      if (!fb) {
+        return window.showToast?.('⚠️ Server bağlantısı yoxdur.');
+      }
+      try {
+        const ref = fb.doc(fb.db, 'domino_chat_rooms', code);
+        const snap = await fb.getDoc(ref);
+        if (!snap.exists()) return window.showToast?.('Bu otaq artıq bağlanıb.');
+        const data = snap.data();
+        const members = Array.isArray(data.members) ? data.members : [];
+        if (!members.some(m => m.uid === me.uid)) {
+          members.push({ uid: me.uid, name: me.name, code: me.friendCode, voiceOn: false, joinedAt: Date.now() });
+        }
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        messages.push({
+          id: Date.now() + '_join',
+          uid: 'system',
+          sender: 'Sistem',
+          text: `👋 ${me.name} otağa qoşuldu`,
+          ts: Date.now()
+        });
+        await fb.updateDoc(ref, { members, messages: messages.slice(-80), updatedAt: Date.now() });
+        enterActiveChatRoom(code, { ...data, members, messages });
+      } catch (e) {
+        window.showToast?.('Otağa qoşularkən xəta baş verdi.');
+      }
+    }
+
+    function enterActiveChatRoom(code, initialData) {
+      crState.activeRoomCode = code;
+      switchToScreen('screen-chat-room-active');
+      renderActiveChatRoomUI(initialData);
+
+      const fb = getFb();
+      if (crState.activeRoomUnsub) { crState.activeRoomUnsub(); crState.activeRoomUnsub = null; }
+      if (fb) {
+        try {
+          crState.activeRoomUnsub = fb.onSnapshot(fb.doc(fb.db, 'domino_chat_rooms', code), (snap) => {
+            if (!snap.exists()) {
+              window.showToast?.('Otaq sahibi otağı bağladı.');
+              cleanupAndReturnToHub();
+              return;
+            }
+            renderActiveChatRoomUI(snap.data());
+          });
+        } catch (e) {}
+      }
+    }
+
+    function renderActiveChatRoomUI(data) {
+      if (!data) return;
+      const me = getMe();
+      const members = Array.isArray(data.members) ? data.members : [];
+      const titleEl = document.getElementById('active-cr-title');
+      const subEl = document.getElementById('active-cr-subtitle');
+      if (titleEl) titleEl.textContent = data.roomName || 'Söhbət Otağı';
+      if (subEl) subEl.textContent = `Otaq: #${data.code || crState.activeRoomCode} • ${members.length} nəfər`;
+
+      const membersEl = document.getElementById('active-cr-members');
+      if (membersEl) {
+        membersEl.innerHTML = members.map(m => `
+          <div style="display:inline-flex; align-items:center; gap:5px; background:rgba(4,11,26,0.65); border:1px solid ${m.voiceOn ? 'var(--emerald)' : 'rgba(147,197,253,0.22)'}; padding:4px 9px; border-radius:999px; font-size:11.5px; white-space:nowrap;">
+            <span>${m.voiceOn ? '🎙️' : '👤'}</span>
+            <b>${String(m.name || 'Oyunçu').replace(/</g, '&lt;')}</b>
+          </div>
+        `).join('');
+      }
+
+      const msgBox = document.getElementById('active-cr-messages');
+      const msgs = Array.isArray(data.messages) ? data.messages : [];
+      if (msgBox) {
+        if (msgs.length === 0) {
+          msgBox.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12px; margin:auto;">Hələ mesaj yoxdur. İlk salamı sən yaz!</div>`;
+        } else {
+          msgBox.innerHTML = msgs.slice(-80).map(m => {
+            if (m.uid === 'system') {
+              return `<div style="text-align:center; font-size:11px; color:#93c5fd; padding:2px 0;">${String(m.text || '').replace(/</g, '&lt;')}</div>`;
+            }
+            const isMine = m.uid === me.uid;
+            const timeStr = m.ts ? new Date(m.ts).toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' }) : '';
+            return `
+              <div class="dm-bubble ${isMine ? 'mine' : 'theirs'}">
+                <div style="font-size:10px; font-weight:800; opacity:0.8; margin-bottom:2px;">${isMine ? 'Sən' : String(m.sender || 'Oyunçu').replace(/</g, '&lt;')}</div>
+                <div>${String(m.text || '').replace(/</g, '&lt;')}</div>
+                <div class="dm-meta">${timeStr}</div>
+              </div>
+            `;
+          }).join('');
+          msgBox.scrollTop = msgBox.scrollHeight;
+        }
+      }
+    }
+
+    window.sendChatRoomMessage = async function(preset) {
+      const code = crState.activeRoomCode;
+      if (!code) return;
+      const inp = document.getElementById('active-cr-input');
+      const text = (preset || inp?.value || '').trim();
+      if (!text) return;
+      if (!preset && inp) inp.value = '';
+
+      const me = getMe();
+      const fb = getFb();
+      if (!fb) return;
+
+      try {
+        const ref = fb.doc(fb.db, 'domino_chat_rooms', code);
+        const snap = await fb.getDoc(ref);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        messages.push({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          uid: me.uid,
+          sender: me.name,
+          text,
+          ts: Date.now()
+        });
+        await fb.updateDoc(ref, { messages: messages.slice(-80), updatedAt: Date.now() });
+      } catch (e) {}
+    };
+
+    // MULTI-PEER LIVE VOICE INSIDE CHAT ROOM (EVERYONE HEARS EVERYONE)
+    function updateChatRoomVoiceBtn() {
+      const btn = document.getElementById('btn-cr-voice-toggle');
+      const st = document.getElementById('cr-voice-status-text');
+      const sub = document.getElementById('cr-voice-sub-text');
+      if (!btn) return;
+      if (crState.voiceActive) {
+        btn.className = 'btn btn-danger btn-sm';
+        btn.textContent = '🔇 Səsi Kəs';
+        if (st) st.textContent = 'Canlı Səsli Danışıq Aktivdir';
+        if (sub) sub.textContent = 'Otaqdakı hər kəs səni eşidir';
+      } else {
+        btn.className = 'btn btn-emerald btn-sm';
+        btn.textContent = '🎙️ Səsi Aç';
+        if (st) st.textContent = 'Canlı Səsli Danışıq (Mikrofon)';
+        if (sub) sub.textContent = 'Qoşulmaq üçün mikrofonu aç';
+      }
+    }
+
+    async function setMemberVoiceFlag(isOn) {
+      const fb = getFb();
+      const me = getMe();
+      const code = crState.activeRoomCode;
+      if (!fb || !code) return;
+      try {
+        const ref = fb.doc(fb.db, 'domino_chat_rooms', code);
+        const snap = await fb.getDoc(ref);
+        if (!snap.exists()) return;
+        const members = (snap.data().members || []).map(m => m.uid === me.uid ? { ...m, voiceOn: isOn } : m);
+        await fb.updateDoc(ref, { members, updatedAt: Date.now() });
+      } catch (e) {}
+    }
+
+    function stopChatRoomVoice() {
+      if (crState.localStream) {
+        crState.localStream.getTracks().forEach(t => t.stop());
+        crState.localStream = null;
+      }
+      Object.values(crState.pcs).forEach(pc => { try { pc.close(); } catch (e) {} });
+      crState.pcs = {};
+      crState.voiceUnsubs.forEach(u => { try { u(); } catch (e) {} });
+      crState.voiceUnsubs = [];
+      document.querySelectorAll('audio[id^="cr-remote-audio-"]').forEach(el => el.remove());
+
+      const fb = getFb();
+      const me = getMe();
+      if (fb && crState.activeRoomCode) {
+        try {
+          fb.deleteDoc(fb.doc(fb.db, 'domino_voice_rooms', `cr_${crState.activeRoomCode}_${me.uid}`));
+        } catch (e) {}
+      }
+      crState.voiceActive = false;
+      updateChatRoomVoiceBtn();
+      setMemberVoiceFlag(false);
+    }
+
+    window.toggleChatRoomVoice = async function() {
+      if (crState.voiceActive) {
+        stopChatRoomVoice();
+        window.showToast?.('🔇 Səsli danışıq dayandırıldı.');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return window.showToast?.('⚠️ Bu brauzerdə mikrofon dəstəklənmir.');
+      }
+      const fb = getFb();
+      const me = getMe();
+      const code = crState.activeRoomCode;
+      if (!fb || !code) return window.showToast?.('⚠️ Server bağlantısı yoxdur.');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+        crState.localStream = stream;
+        crState.voiceActive = true;
+        updateChatRoomVoiceBtn();
+        setMemberVoiceFlag(true);
+        window.showToast?.('🎙️ Mikrofon açıldı! Otaqdakılar səni eşidir.');
+
+        const channelId = 'cr_' + code;
+        const myPeerId = String(me.uid);
+        await fb.setDoc(fb.doc(fb.db, 'domino_voice_rooms', `${channelId}_${myPeerId}`), {
+          channelId,
+          peerId: myPeerId,
+          name: me.name,
+          joinedAt: Date.now()
+        });
+
+        const q = fb.query(fb.collection(fb.db, 'domino_voice_rooms'), fb.where('channelId', '==', channelId));
+        const unsub = fb.onSnapshot(q, (snap) => {
+          snap.forEach(d => {
+            const peer = d.data();
+            if (!peer || !peer.peerId || peer.peerId === myPeerId) return;
+            if (!crState.pcs[peer.peerId]) {
+              connectChatRoomPeer(fb, channelId, myPeerId, peer.peerId, stream);
+            }
+          });
+        });
+        crState.voiceUnsubs.push(unsub);
+      } catch (err) {
+        window.showToast?.('❌ Mikrofon icazəsi verilmədi!');
+      }
+    };
+
+    async function connectChatRoomPeer(fb, channelId, myPeerId, remotePeerId, localStream) {
+      const pairKey = [myPeerId, remotePeerId].sort().join('__');
+      const sigRef = fb.doc(fb.db, 'domino_voice_signals', `${channelId}__${pairKey}`);
+      const iAmCaller = myPeerId < remotePeerId;
+
+      const pc = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }]
+      });
+      crState.pcs[remotePeerId] = pc;
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+      pc.ontrack = (ev) => {
+        const audioId = 'cr-remote-audio-' + remotePeerId.replace(/[^a-zA-Z0-9_-]/g, '');
+        let el = document.getElementById(audioId);
+        if (!el) {
+          el = document.createElement('audio');
+          el.id = audioId;
+          el.autoplay = true;
+          el.playsInline = true;
+          document.body.appendChild(el);
+        }
+        el.srcObject = ev.streams[0];
+        el.play().catch(() => {});
+      };
+
+      const added = new Set();
+      const pending = [];
+
+      pc.onicecandidate = async (ev) => {
+        if (!ev.candidate) return;
+        try {
+          const cur = await fb.getDoc(sigRef);
+          const field = iAmCaller ? 'callerCandidates' : 'calleeCandidates';
+          const list = (cur.exists() && Array.isArray(cur.data()[field])) ? cur.data()[field] : [];
+          list.push(ev.candidate.toJSON());
+          await fb.setDoc(sigRef, { [field]: list, updatedAt: Date.now() }, { merge: true });
+        } catch (e) {}
+      };
+
+      async function drain(d) {
+        const field = iAmCaller ? 'calleeCandidates' : 'callerCandidates';
+        const list = Array.isArray(d?.[field]) ? d[field] : [];
+        for (const c of list) {
+          const k = JSON.stringify(c);
+          if (added.has(k)) continue;
+          if (pc.remoteDescription) {
+            added.add(k);
+            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+          } else {
+            pending.push(c);
+          }
+        }
+      }
+
+      if (iAmCaller) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await fb.setDoc(sigRef, {
+          offer: { type: offer.type, sdp: offer.sdp },
+          answer: null,
+          callerCandidates: [],
+          calleeCandidates: [],
+          updatedAt: Date.now()
+        });
+        const unsub = fb.onSnapshot(sigRef, async (s) => {
+          if (!s.exists()) return;
+          const d = s.data();
+          if (!pc.currentRemoteDescription && d.answer) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+              while (pending.length) {
+                const c = pending.shift();
+                added.add(JSON.stringify(c));
+                await pc.addIceCandidate(new RTCIceCandidate(c));
+              }
+            } catch (e) {}
+          }
+          await drain(d);
+        });
+        crState.voiceUnsubs.push(unsub);
+      } else {
+        const unsub = fb.onSnapshot(sigRef, async (s) => {
+          if (!s.exists()) return;
+          const d = s.data();
+          if (!pc.currentRemoteDescription && d.offer) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              await fb.setDoc(sigRef, { answer: { type: answer.type, sdp: answer.sdp }, updatedAt: Date.now() }, { merge: true });
+              while (pending.length) {
+                const c = pending.shift();
+                added.add(JSON.stringify(c));
+                await pc.addIceCandidate(new RTCIceCandidate(c));
+              }
+            } catch (e) {}
+          }
+          await drain(d);
+        });
+        crState.voiceUnsubs.push(unsub);
+      }
+    }
+
+    function cleanupAndReturnToHub() {
+      if (crState.voiceActive) stopChatRoomVoice();
+      if (crState.activeRoomUnsub) { crState.activeRoomUnsub(); crState.activeRoomUnsub = null; }
+      crState.activeRoomCode = null;
+      switchToScreen('screen-chat-rooms');
+    }
+
+    window.leaveActiveChatRoom = async function() {
+      const code = crState.activeRoomCode;
+      const fb = getFb();
+      const me = getMe();
+      if (crState.voiceActive) stopChatRoomVoice();
+      if (crState.activeRoomUnsub) { crState.activeRoomUnsub(); crState.activeRoomUnsub = null; }
+      crState.activeRoomCode = null;
+
+      if (fb && code) {
+        try {
+          const ref = fb.doc(fb.db, 'domino_chat_rooms', code);
+          const snap = await fb.getDoc(ref);
+          if (snap.exists()) {
+            const data = snap.data();
+            const remaining = (data.members || []).filter(m => m.uid !== me.uid);
+            if (remaining.length === 0) {
+              await fb.deleteDoc(ref);
+            } else {
+              const msgs = Array.isArray(data.messages) ? data.messages : [];
+              msgs.push({ id: Date.now() + '_leave', uid: 'system', sender: 'Sistem', text: `🚪 ${me.name} otaqdan çıxdı`, ts: Date.now() });
+              await fb.updateDoc(ref, { members: remaining, messages: msgs.slice(-80), updatedAt: Date.now() });
+            }
+          }
+        } catch (e) {}
+      }
+      switchToScreen('screen-chat-rooms');
+    };
+
+    window.shareChatRoomWhatsApp = function() {
+      const title = document.getElementById('active-cr-title')?.textContent || 'Söhbət Otağı';
+      const code = crState.activeRoomCode || '';
+      const msg = encodeURIComponent(`Salam! Şah Domino-da "${title}" söhbət otağındayam (#${code}). Gəl həm yazışaq, həm də səsli danışaq! 👉 https://husu2211.github.io/baki-domino/`);
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    };
+
+    // Hook into Firebase ready bridge so badge updates on Home screen immediately
+    if (window._bdBridge && typeof window._bdBridge.setFirebase === 'function') {
+      const origSetFb2 = window._bdBridge.setFirebase;
+      window._bdBridge.setFirebase = function(fbApi) {
+        origSetFb2(fbApi);
+        setTimeout(subscribeChatRoomsHub, 200);
+      };
+    }
+    setTimeout(subscribeChatRoomsHub, 1000);
+  })();
+  </script>
 </body>
 </html>
