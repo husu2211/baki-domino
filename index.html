@@ -4762,10 +4762,12 @@
                 <input type="text" id="dcr-chat-input" class="input-field" placeholder="Otağa mesaj yaz..." onkeydown="if(event.key==='Enter') sendDedicatedRoomMessage()">
                 <button type="button" class="btn btn-gold btn-sm" onclick="sendDedicatedRoomMessage()">Göndər</button>
               </div>
-              <div id="dcr-remote-audio-sink" style="display:none;"></div>
+              <div id="dcr-remote-audio-sink" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
+              <div id="dcr-voice-debug" style="font-size:10px;color:#94a3b8;text-align:center;margin-top:6px;min-height:16px;"></div>
             </div>
           `;
           document.body.appendChild(roomModal);
+
         }
       }
 
@@ -5175,8 +5177,11 @@
             aud.autoplay = true;
             aud.playsInline = true;
             aud.setAttribute('playsinline', 'true');
+            aud.setAttribute('webkit-playsinline', 'true');
+            aud.muted = false;
             aud.volume = 1.0;
             sink.appendChild(aud);
+
           }
           if (ev.streams && ev.streams[0]) {
             aud.srcObject = ev.streams[0];
@@ -5213,14 +5218,18 @@
 
         pc.oniceconnectionstatechange = () => {
           const st = pc.iceConnectionState;
+          const dbg = document.getElementById('dcr-voice-debug');
+          if (dbg) dbg.textContent = 'ICE: ' + st + ' | PC: ' + (pc.connectionState || '-');
           if (st === 'connected' || st === 'completed') {
             const statusEl = document.getElementById('dcr-voice-status');
             if (statusEl) statusEl.textContent = '🎙️ Bağlantı aktiv • Səs gedir';
+            showToast('🔊 Səs bağlantısı quruldu (' + peerCode.slice(0, 6) + ')');
           } else if (st === 'failed') {
-            // retry once
+            if (dbg) dbg.textContent = 'ICE FAILED – yenidən cəhd...';
             try { pc.restartIce(); } catch (e) {}
           }
         };
+
 
         pc.onconnectionstatechange = () => {
           if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
@@ -5379,7 +5388,10 @@
                 }
               }, delay);
             });
-            showToast('🎙️ Səsli söhbət aktivdir! Qarşı tərəf də "Səsli Danışığa Qoşul" basmalıdır.');
+            const dbg = document.getElementById('dcr-voice-debug');
+            if (dbg) dbg.textContent = 'Mikrofon açıq • Gözlənilir...';
+            showToast('🎙️ Mikrofon açıldı. Qarşı tərəf də eyni otaqda «Səsli Danışığa Qoşul» basmalıdır.');
+
 
           } catch (e) {
             showToast('Mikrofon icazəsi verilmədi veya xəta baş verdi.');
