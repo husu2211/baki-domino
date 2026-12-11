@@ -4951,12 +4951,12 @@
                   const myCode = (state.user?.friendCode || '').toUpperCase();
                   const list = Array.isArray(d.speakers) ? d.speakers : [];
                   // drop connections to people who left (so a re-join reconnects cleanly)
-                  const present = new Set(list.map(sp => String(sp.code || '').toUpperCase()));
+                  const present = new Set(list.map(sp => String(sp.voiceId || sp.code || '').toUpperCase()));
                   Object.keys(voicePeerConnections).forEach(code => {
                     if (!present.has(code)) closeVoicePeer(code);
                   });
                   for (const sp of list) {
-                    const pCode = String(sp.code || '').toUpperCase();
+                    const pCode = String(sp.voiceId || sp.code || '').toUpperCase();
                     if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
                       try {
                         await createPeerConnectionForPeer(pCode);
@@ -5093,18 +5093,19 @@
 
       async function updateSpeakerPresenceInRoom(joined, muted = false) {
         if (!activeChatRoomId || !state.fb || !state.fb.db) return false;
-        const myCode = state.user.friendCode.toUpperCase();
+        const myFriendCode = state.user.friendCode.toUpperCase();
+        const myVoiceId = getMyVoicePeerId();
         try {
           const rRef = state.fb.doc(state.fb.db, 'domino_chat_rooms', activeChatRoomId);
           const snap = await state.fb.getDoc(rRef);
           let speakers = snap.exists() && Array.isArray(snap.data().speakers) ? snap.data().speakers : [];
-          speakers = speakers.filter(s => String(s.code).toUpperCase() !== myCode);
+          speakers = speakers.filter(s => String(s.voiceId || s.code).toUpperCase() !== myVoiceId);
           if (joined) {
             if (speakers.length >= 10) {
               showToast('Bu otaq doludur (maksimum 10 nəfər)! Başqa otaq seçin.');
               return false;
             }
-            speakers.push({ code: myCode, name: state.user.name, muted: Boolean(muted) });
+            speakers.push({ code: myFriendCode, voiceId: myVoiceId, name: state.user.name, muted: Boolean(muted) });
           }
           await state.fb.setDoc(rRef, { speakers, updatedAt: Date.now() }, { merge: true });
           return true;
@@ -5119,37 +5120,35 @@
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
           { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun3.l.google.com:19302' },
-          { urls: 'stun:stun4.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' },
-          { urls: 'stun:openrelay.metered.ca:80' },
-          {
-            urls: 'turn:openrelay.metered.ca:80',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          },
-          {
-            urls: 'turns:openrelay.metered.ca:443?transport=tcp',
-            username: 'openrelayproject',
-            credential: 'openrelayproject'
-          }
+          { urls: 'stun:stun.cloudflare.com:3478' }
         ],
-        iceCandidatePoolSize: 10
+        iceCandidatePoolSize: 4
       };
 
-      // Higher code initiates to avoid glare
-      function shouldIInitiate(myCode, peerCode) {
-        return String(myCode) > String(peerCode);
+      async function getLiveRtcConfig() {
+        if (!window.METERED_TURN_URL) return rtcConfig;
+        try {
+          const res = await fetch(window.METERED_TURN_URL);
+          const iceServers = await res.json();
+          if (Array.isArray(iceServers) && iceServers.length) {
+            return { iceServers, iceCandidatePoolSize: 4 };
+          }
+        } catch (e) {}
+        return rtcConfig;
+      }
+
+      // Per-tab unique voice peer ID so even two devices on the same account can talk
+      function getMyVoicePeerId() {
+        if (!window._bdVoicePeerId) {
+          const base = (state.user && state.user.friendCode ? state.user.friendCode : 'USR').toUpperCase();
+          window._bdVoicePeerId = base + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        }
+        return window._bdVoicePeerId;
+      }
+
+      // Higher peer ID initiates to avoid glare
+      function shouldIInitiate(myId, peerId) {
+        return String(myId) > String(peerId);
       }
 
       const voicePendingIce = {};
@@ -5219,7 +5218,7 @@
       }
 
       async function sendVoiceSignal(type, peerCode, payload) {
-        const myCode = state.user.friendCode.toUpperCase();
+        const myCode = getMyVoicePeerId();
         if (!activeChatRoomId || !state.fb || !state.fb.db) return;
         const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         try {
@@ -5244,7 +5243,7 @@
       }
 
       async function createPeerConnectionForPeer(peerCode, forceInitiator = null) {
-        const myCode = state.user.friendCode.toUpperCase();
+        const myCode = getMyVoicePeerId();
         peerCode = String(peerCode).toUpperCase();
         if (peerCode === myCode) return null;
 
@@ -5259,7 +5258,8 @@
         }
 
         const isInitiator = forceInitiator !== null ? forceInitiator : shouldIInitiate(myCode, peerCode);
-        const pc = new RTCPeerConnection(rtcConfig);
+        const activeConfig = await getLiveRtcConfig();
+        const pc = new RTCPeerConnection(activeConfig);
         voicePeerConnections[peerCode] = pc;
         voicePendingIce[peerCode] = voicePendingIce[peerCode] || [];
 
@@ -5294,6 +5294,19 @@
           }
           const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
           if (aud.srcObject !== stream) aud.srcObject = stream;
+          // iOS Safari WebAudio fallback bridge so audio plays reliably even when <audio> is throttled
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              if (!_voiceAudioCtx) _voiceAudioCtx = new AC();
+              if (_voiceAudioCtx.state === 'suspended') _voiceAudioCtx.resume().catch(() => {});
+              if (!aud._webAudioAttached) {
+                const srcNode = _voiceAudioCtx.createMediaStreamSource(stream);
+                srcNode.connect(_voiceAudioCtx.destination);
+                aud._webAudioAttached = true;
+              }
+            }
+          } catch (e) {}
           const tryPlay = () => {
             try {
               const p = aud.play();
@@ -5346,7 +5359,7 @@
 
       function startVoiceSignalingListener() {
         if (!activeChatRoomId || !state.fb || !state.fb.db) return;
-        const myCode = state.user.friendCode.toUpperCase();
+        const myCode = getMyVoicePeerId();
         if (voiceSignalUnsub) { voiceSignalUnsub(); voiceSignalUnsub = null; }
         const seenSigs = new Set();
         const rank = { offer: 0, answer: 1, ice: 2 };
@@ -5465,10 +5478,10 @@
             startVoiceSignalingListener();
 
             // Connect to existing speakers (higher code initiates to avoid glare)
-            const myCode = state.user.friendCode.toUpperCase();
+            const myCode = getMyVoicePeerId();
             const existingSpeakers = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
             for (const sp of existingSpeakers) {
-              const pCode = String(sp.code || '').toUpperCase();
+              const pCode = String(sp.voiceId || sp.code || '').toUpperCase();
               if (pCode && pCode !== myCode) {
                 await createPeerConnectionForPeer(pCode); // uses shouldIInitiate
               }
@@ -5479,7 +5492,7 @@
                 if (!isInVoiceChannel) return;
                 const latest = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
                 for (const sp of latest) {
-                  const pCode = String(sp.code || '').toUpperCase();
+                  const pCode = String(sp.voiceId || sp.code || '').toUpperCase();
                   if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
                     await createPeerConnectionForPeer(pCode);
                   }
