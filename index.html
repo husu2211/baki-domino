@@ -894,6 +894,10 @@
       padding: 20px;
       animation: fadeIn 0.25s ease;
     }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
     .round-end-banner.active { display: flex; }
     .round-end-card {
       width: 100%;
@@ -3729,6 +3733,11 @@
       }
 
       window.exitGame = function() {
+        clearInterval(window._mpRoundTimer);
+        const reOverlay = document.getElementById('round-end-overlay');
+        const shOverlay = document.getElementById('shuffle-overlay');
+        if (reOverlay) reOverlay.classList.remove('active');
+        if (shOverlay) shOverlay.classList.remove('active');
         if (state.roomUnsub) { state.roomUnsub(); state.roomUnsub = null; }
         state.roomCode = '';
         state.game = null;
@@ -4948,7 +4957,7 @@
 
                 // If already in voice, connect to any new speakers
                 if (isInVoiceChannel && localVoiceStream) {
-                  const myCode = (state.user?.friendCode || '').toUpperCase();
+                  const myCode = getMyVoicePeerId();
                   const list = Array.isArray(d.speakers) ? d.speakers : [];
                   // drop connections to people who left (so a re-join reconnects cleanly)
                   const present = new Set(list.map(sp => String(sp.voiceId || sp.code || '').toUpperCase()));
