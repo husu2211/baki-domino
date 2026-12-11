@@ -619,14 +619,30 @@
     }
     .board-chain {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: 4px;
+      width: 100%;
       max-width: 100%;
       transform-origin: center center;
       transition: transform 0.22s ease;
     }
+    .board-snake-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: nowrap;
+    }
+    .board-snake-turn {
+      display: flex;
+      width: 100%;
+      padding: 0 10px;
+      margin: -1px 0;
+    }
+    .board-snake-turn.turn-right { justify-content: flex-end; }
+    .board-snake-turn.turn-left { justify-content: flex-start; }
 
     /* Domino Tile Styles */
     .domino-tile {
@@ -1234,7 +1250,7 @@
         <div style="display:flex; align-items:center; gap:12px;">
           <div style="width:42px; height:42px; border-radius:13px; background:rgba(56,189,248,0.2); border:1px solid rgba(56,189,248,0.5); display:flex; align-items:center; justify-content:center; font-size:22px;">🎙️</div>
           <div>
-            <div style="font-weight:900; font-size:14.5px; color:#f8fafc;">Söhbət Otaqları <span style="background:var(--emerald); color:#042f2e; font-size:10px; font-weight:900; padding:2px 7px; border-radius:999px; margin-left:4px;" id="chat-rooms-live-badge">0 canlı</span></div>
+            <div style="font-weight:900; font-size:14.5px; color:#f8fafc;">Söhbət Otaqları <span style="background:var(--emerald); color:#042f2e; font-size:10px; font-weight:900; padding:2px 7px; border-radius:999px; margin-left:4px;" id="chat-rooms-live-badge">2 otaq</span></div>
             <div style="font-size:11.5px; color:#93c5fd;">Dominodan kənar • Öz otağını yarat, yazış və səsli danış</div>
           </div>
         </div>
@@ -3183,9 +3199,43 @@
             : `İlk daşı barmağınla masaya sürüşdür...`;
           chainEl.innerHTML = `<div style="color:rgba(255,255,255,0.65); font-size:13px;">${reqTxt}</div>`;
         } else {
+          const vpW = document.getElementById('board-viewport')?.clientWidth || 360;
+          const maxRowW = Math.max(220, vpW - 24);
+          const rows = [];
+          let curRow = [];
+          let curW = 0;
+
           g.board.forEach(item => {
             const orient = item.a === item.b ? 'vertical' : 'horizontal';
-            chainEl.appendChild(createTileDOM(item.a, item.b, orient, false));
+            const tileW = (orient === 'vertical' ? 32 : 64) + 3;
+            if (curRow.length > 0 && curW + tileW > maxRowW) {
+              rows.push(curRow);
+              curRow = [{ item, orient }];
+              curW = tileW;
+            } else {
+              curRow.push({ item, orient });
+              curW += tileW;
+            }
+          });
+          if (curRow.length > 0) rows.push(curRow);
+
+          rows.forEach((rowTiles, rIdx) => {
+            if (rIdx > 0) {
+              const turnWrap = document.createElement('div');
+              const goRight = (rIdx % 2 === 1);
+              turnWrap.className = 'board-snake-turn ' + (goRight ? 'turn-right' : 'turn-left');
+              const connector = document.createElement('div');
+              connector.style.cssText = 'width:16px;height:14px;border-radius:6px;border:2px dashed rgba(250,204,21,0.45);background:rgba(250,204,21,0.08);';
+              turnWrap.appendChild(connector);
+              chainEl.appendChild(turnWrap);
+            }
+            const rowEl = document.createElement('div');
+            rowEl.className = 'board-snake-row';
+            const ordered = (rIdx % 2 === 1) ? [...rowTiles].reverse() : rowTiles;
+            ordered.forEach(({ item, orient }) => {
+              rowEl.appendChild(createTileDOM(item.a, item.b, orient, false));
+            });
+            chainEl.appendChild(rowEl);
           });
         }
         requestAnimationFrame(fitBoardChainToViewport);
@@ -4225,277 +4275,270 @@
             <b>${String(inv.fromName || 'Dost').replace(/</g, '&lt;')}</b> səni <b>"${String(inv.roomName || 'Oyun Masası').replace(/</g, '&lt;')}"</b> (#${inv.roomCode}) masasına dəvət edir!
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-emerald btn-sm" style="flex:1;" id="btn-accept-room-inv">✓ Masaya Qoşul</button>
-            <button type="button" class="btn btn-danger btn-sm" id="btn-decline-room-inv">✕ Bağla</button>
+            <button type="button" class="btn btn-gold btn-sm" style="flex:1;" onclick="acceptRoomInvite('${inviteId}', '${inv.roomCode}')">✓ Masaya Gir</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="dismissRoomInvite('${inviteId}')">✕ Bağla</button>
           </div>
         `;
         document.body.appendChild(div);
-
-        document.getElementById('btn-accept-room-inv').onclick = async () => {
-          div.remove();
-          if (state.fb && state.fb.db) {
-            try { await state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_room_invites', inviteId)); } catch (e) {}
-          }
-          await executeJoinRoom(inv.roomCode);
-        };
-        document.getElementById('btn-decline-room-inv').onclick = async () => {
-          div.remove();
-          if (state.fb && state.fb.db) {
-            try { await state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_room_invites', inviteId)); } catch (e) {}
-          }
-        };
       }
 
-      window.inviteFriendToRoomByCode = async function(partnerCode, partnerName) {
-        const cleanCode = String(partnerCode).toUpperCase();
-        const pName = partnerName || state.friendProfiles[cleanCode] || ('Oyunçu #' + cleanCode);
+      window.acceptRoomInvite = async function(inviteId, roomCode) {
+        const pop = document.getElementById('bd-room-invite-popup');
+        if (pop) pop.remove();
+        if (state.fb && state.fb.db && inviteId) {
+          try { await state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_room_invites', inviteId)); } catch (e) {}
+        }
+        await executeJoinRoom(roomCode);
+      };
+
+      window.dismissRoomInvite = async function(inviteId) {
+        const pop = document.getElementById('bd-room-invite-popup');
+        if (pop) pop.remove();
+        if (state.fb && state.fb.db && inviteId) {
+          try { await state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_room_invites', inviteId)); } catch (e) {}
+        }
+      };
+
+      window.inviteFriendToRoomByCode = async function(targetCode, targetName) {
+        const code = String(targetCode || '').toUpperCase();
+        if (!code || !state.roomCode) return showToast('Əvvəl bir masa açın!');
+        if (state.fb && state.fb.db) {
+          try {
+            const invId = `${state.user.friendCode.toUpperCase()}_INV_${code}_${Date.now()}`;
+            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_room_invites', invId), {
+              fromCode: state.user.friendCode.toUpperCase(),
+              fromName: state.user.name,
+              toCode: code,
+              roomCode: state.roomCode,
+              roomName: state.roomName || 'Oyun Masası',
+              status: 'pending',
+              createdAt: Date.now()
+            });
+            showToast(`📨 ${targetName || code} oyunçusuna masa dəvəti göndərildi!`);
+          } catch (e) {
+            showToast('Dəvət göndərilərkən xəta baş verdi.');
+          }
+        } else {
+          showToast('İnternet bağlantısı yoxdur.');
+        }
+      };
+
+      window.inviteChatFriendToTable = async function() {
+        if (!state.activeChatPartner) return;
+        const pCode = state.activeChatPartner.code;
+        const pName = state.activeChatPartner.name;
+        closeDirectChat();
         if (!state.roomCode) {
           await createRoomInternal({
-            roomName: `${state.user.name} & ${pName}`,
+            roomName: state.user.name + ' Masası',
             password: '',
             mode: state.mode,
             maxPlayers: state.playersCount,
             bet: state.bet
           });
         }
-        const activeCode = state.roomCode;
-        if (state.fb && state.fb.db && activeCode) {
-          try {
-            const invId = `${state.user.friendCode.toUpperCase()}_INV_${cleanCode}`;
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_room_invites', invId), {
-              fromCode: state.user.friendCode.toUpperCase(),
-              fromName: state.user.name,
-              toCode: cleanCode,
-              roomCode: activeCode,
-              roomName: state.roomName || (state.user.name + ' Masası'),
-              status: 'pending',
-              createdAt: Date.now()
-            });
-          } catch (e) {}
-        }
-        showToast(`📨 ${pName} (${cleanCode}) masaya dəvət edildi!`);
+        await inviteFriendToRoomByCode(pCode, pName);
       };
 
-      window.inviteChatFriendToTable = async function() {
-        if (!state.activeChatPartner) return;
-        const partner = state.activeChatPartner;
-        await createRoomInternal({
-          roomName: `${state.user.name} & ${partner.name}`,
-          password: '',
-          mode: state.mode,
-          maxPlayers: state.playersCount,
-          bet: state.bet
-        });
-        const activeCode = state.roomCode;
-        await sendDirectMessage(`🎮 Səni Şah Domino masama dəvət edirəm! Otaq: #${activeCode}`);
-        await window.inviteFriendToRoomByCode(partner.code, partner.name);
-        closeDirectChat();
-      };
-
-      const _origEnterApp = enterApp;
-      enterApp = function() {
-        _origEnterApp();
-        subscribeToSocialRealtime();
-      };
-
-      const _origSaveProfileEdits = window.saveProfileEdits;
-      window.saveProfileEdits = function() {
-        _origSaveProfileEdits();
-        registerMySocialProfile();
-      };
-
-      window._bdGetActiveRoomCode = function() {
-        if (state.roomCode) return state.roomCode;
-        const roomTxt = document.getElementById('lobby-room-code')?.textContent || '';
-        const m = roomTxt.match(/BD-\d+/);
-        return m ? m[0] : '';
-      };
-
-      window._bdGetCurrentState = function() {
-        return state;
-      };
-      window.state = state;
-      window.saveAll = saveAll;
-      window.saveUserSession = saveUserSession;
-      window.enterApp = enterApp;
-
-      // =========================================================================
-      // UNIQUE NICKNAME SYSTEM + BY NAME/NICKNAME/ID SEARCH + REMOVE FRIEND
-      // =========================================================================
-      window.removeFriend = async function(code, fname) {
-        const cleanCode = String(code).toUpperCase();
-        const myCode = String(state.user.friendCode || '').toUpperCase();
-        state.friends = (state.friends || []).filter(c => (typeof c === 'string' ? c : c.code).toUpperCase() !== cleanCode);
+      window.removeFriend = async function(friendCode, friendName) {
+        const cleanCode = String(friendCode).toUpperCase();
+        const myCode = state.user.friendCode.toUpperCase();
+        state.friends = state.friends.filter(c => String(c).toUpperCase() !== cleanCode);
         if (state.friendProfiles && state.friendProfiles[cleanCode]) {
           delete state.friendProfiles[cleanCode];
           localStorage.setItem('bd_friend_profiles_v1', JSON.stringify(state.friendProfiles));
         }
         saveAll();
         renderFriendsList();
-        if (state.fb && state.fb.db && myCode) {
+
+        if (state.fb && state.fb.db) {
           try {
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_players', myCode), {
-              friends: state.friends,
-              friendNames: state.friendProfiles
-            }, { merge: true });
+            const myRef = state.fb.doc(state.fb.db, 'domino_players', myCode);
+            const theirRef = state.fb.doc(state.fb.db, 'domino_players', cleanCode);
+            const mySnap = await state.fb.getDoc(myRef);
+            if (mySnap.exists()) {
+              const arr = (mySnap.data().friends || []).filter(x => String(x).toUpperCase() !== cleanCode);
+              const names = mySnap.data().friendNames || {};
+              delete names[cleanCode];
+              await state.fb.setDoc(myRef, { friends: arr, friendNames: names }, { merge: true });
+            }
+            const theirSnap = await state.fb.getDoc(theirRef);
+            if (theirSnap.exists()) {
+              const arr = (theirSnap.data().friends || []).filter(x => String(x).toUpperCase() !== myCode);
+              const names = theirSnap.data().friendNames || {};
+              delete names[myCode];
+              await state.fb.setDoc(theirRef, { friends: arr, friendNames: names }, { merge: true });
+            }
           } catch (e) {}
         }
-        showToast(`🗑️ ${fname || cleanCode} dost siyahısından çıxarıldı.`);
+        showToast(`🗑️ ${friendName || cleanCode} dost siyahısından çıxarıldı.`);
       };
 
-      const _origRefreshUIForNick = refreshAllUI;
+      // =========================================================================
+      // UNIQUE NICKNAME SYSTEM + SEARCH BY FULL NAME / NICKNAME / ID CODE
+      // =========================================================================
+      state.user.nickname = state.user.nickname || '';
+
+      function updateNicknameUI() {
+        const nickInp = document.getElementById('profile-nickname-input');
+        const inlineNick = document.getElementById('my-nickname-inline');
+        if (nickInp) nickInp.value = state.user.nickname || '';
+        if (inlineNick) {
+          inlineNick.textContent = state.user.nickname ? '@' + state.user.nickname : 'təyin edilməyib';
+        }
+      }
+
+      const _origRefreshAllUI = refreshAllUI;
       refreshAllUI = function() {
-        _origRefreshUIForNick();
-        const nickEl = document.getElementById('profile-nickname-input');
-        if (nickEl && state.user && state.user.nickname) {
-          nickEl.value = state.user.nickname;
-        }
-        const nickInline = document.getElementById('my-nickname-inline');
-        if (nickInline) {
-          nickInline.textContent = (state.user && state.user.nickname) ? ('@' + state.user.nickname) : 'təyin edilməyib';
-        }
+        _origRefreshAllUI();
+        updateNicknameUI();
+      };
+
+      const _origRegisterSocial = registerMySocialProfile;
+      registerMySocialProfile = async function() {
+        if (!state.fb || !state.fb.db || !state.user || !state.user.friendCode) return;
+        const myCode = state.user.friendCode.toUpperCase();
+        const nickClean = (state.user.nickname || '').trim().toLowerCase();
+        try {
+          await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_players', myCode), {
+            friendCode: myCode,
+            name: state.user.name || 'Oyunçu',
+            nickname: nickClean,
+            uid: state.user.uid || 'guest',
+            rating: state.stats?.rating || 1500,
+            onlineAt: Date.now()
+          }, { merge: true });
+          if (nickClean) {
+            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_nicknames', nickClean), {
+              nickname: nickClean,
+              friendCode: myCode,
+              name: state.user.name || 'Oyunçu',
+              updatedAt: Date.now()
+            }, { merge: true });
+          }
+        } catch (e) {}
       };
 
       window.saveProfileEdits = async function() {
         const newName = document.getElementById('profile-name-input').value.trim();
-        const nickRaw = (document.getElementById('profile-nickname-input')?.value || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-        if (newName.length < 2) return showToast('Ad ən azı 2 hərf olmalıdır!');
+        const nickInp = document.getElementById('profile-nickname-input');
+        const rawNick = (nickInp ? nickInp.value : '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
 
-        if (nickRaw) {
-          if (nickRaw.length < 3) return showToast('Ləqəb ən azı 3 simvol olmalıdır!');
-          if (state.fb && state.fb.db) {
-            try {
-              const nickRef = state.fb.doc(state.fb.db, 'domino_nicknames', nickRaw);
-              const nickSnap = await state.fb.getDoc(nickRef);
-              const myCode = String(state.user.friendCode || '').toUpperCase();
-              if (nickSnap.exists() && String(nickSnap.data().friendCode || '').toUpperCase() !== myCode) {
-                return showToast(`❌ "@${nickRaw}" ləqəbi artıq başqa oyunçu tərəfindən götürülüb!`);
-              }
-              await state.fb.setDoc(nickRef, {
-                nickname: nickRaw,
-                friendCode: myCode,
-                name: newName,
-                updatedAt: Date.now()
-              });
-            } catch (e) {}
-          }
-          state.user.nickname = nickRaw;
+        if (newName.length < 2) return showToast('Ad ən azı 2 hərf olmalıdır!');
+        if (rawNick && rawNick.length < 3) return showToast('Ləqəb ən azı 3 simvol olmalıdır (a-z, 0-9, _)');
+
+        const myCode = state.user.friendCode.toUpperCase();
+        const prevNick = (state.user.nickname || '').trim().toLowerCase();
+
+        if (rawNick && rawNick !== prevNick && state.fb && state.fb.db) {
+          try {
+            const nickRef = state.fb.doc(state.fb.db, 'domino_nicknames', rawNick);
+            const nickSnap = await state.fb.getDoc(nickRef);
+            if (nickSnap.exists() && nickSnap.data().friendCode !== myCode) {
+              return showToast(`❌ "@${rawNick}" ləqəbi artıq başqa oyunçu tərəfindən tutulub!`);
+            }
+            if (prevNick) {
+              try { await state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_nicknames', prevNick)); } catch (e) {}
+            }
+            await state.fb.setDoc(nickRef, {
+              nickname: rawNick,
+              friendCode: myCode,
+              name: newName,
+              updatedAt: Date.now()
+            });
+          } catch (e) {}
         }
 
         state.user.name = newName;
+        state.user.nickname = rawNick;
         saveUserSession(state.user);
         refreshAllUI();
-        showToast('✅ Profil məlumatları yadda saxlanıldı!');
-        if (state.fb && state.fb.db && state.user.friendCode) {
-          try {
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_players', state.user.friendCode.toUpperCase()), {
-              name: state.user.name,
-              nickname: state.user.nickname || '',
-              onlineAt: Date.now()
-            }, { merge: true });
-          } catch (e) {}
-        }
+        await registerMySocialProfile();
+        showToast('✅ Profil və unikal ləqəb yadda saxlanıldı!');
       };
 
-      async function findPlayerByQuery(rawQuery) {
-        const qTrim = String(rawQuery || '').trim();
-        if (!qTrim) return [];
-        const qUpper = qTrim.toUpperCase();
-        const qCleanNick = qTrim.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '');
-        const qLower = qTrim.toLowerCase();
-        const myCode = String(state.user.friendCode || '').toUpperCase();
-        const matches = [];
+      async function searchPlayersByQuery(queryText) {
+        const q = (queryText || '').trim().toLowerCase().replace(/^@+/, '');
+        if (!q || q.length < 2) return [];
+        const myCode = state.user.friendCode.toUpperCase();
+        const results = [];
+        const seen = new Set();
 
         if (state.fb && state.fb.db) {
           try {
-            if (qCleanNick.length >= 3) {
-              const nSnap = await state.fb.getDoc(state.fb.doc(state.fb.db, 'domino_nicknames', qCleanNick));
-              if (nSnap.exists() && nSnap.data().friendCode) {
-                const fc = String(nSnap.data().friendCode).toUpperCase();
-                if (fc !== myCode) {
-                  matches.push({ friendCode: fc, name: nSnap.data().name || ('Oyunçu ' + fc), nickname: qCleanNick });
-                }
-              }
-            }
-            if (qUpper.length >= 4 && !matches.some(m => m.friendCode === qUpper)) {
-              const pSnap = await state.fb.getDoc(state.fb.doc(state.fb.db, 'domino_players', qUpper));
-              if (pSnap.exists() && qUpper !== myCode) {
-                const d = pSnap.data();
-                matches.push({ friendCode: qUpper, name: d.name || ('Oyunçu ' + qUpper), nickname: d.nickname || '' });
-              }
-            }
-            const allSnap = await state.fb.getDocs(state.fb.collection(state.fb.db, 'domino_players'));
-            allSnap.forEach(d => {
-              const data = d.data() || {};
-              const fc = String(data.friendCode || d.id || '').toUpperCase();
-              if (!fc || fc === myCode) return;
-              if (matches.some(m => m.friendCode === fc)) return;
-              const pName = String(data.name || '');
-              const pNick = String(data.nickname || '').toLowerCase();
-              if (pName.toLowerCase().includes(qLower) || (qCleanNick && pNick.includes(qCleanNick)) || fc.includes(qUpper)) {
-                matches.push({ friendCode: fc, name: pName || ('Oyunçu ' + fc), nickname: data.nickname || '' });
+            const snap = await state.fb.getDocs(state.fb.collection(state.fb.db, 'domino_players'));
+            snap.forEach(d => {
+              const p = d.data();
+              const code = String(p.friendCode || d.id || '').toUpperCase();
+              const name = String(p.name || '');
+              const nick = String(p.nickname || '').toLowerCase();
+              if (!code || code === myCode || seen.has(code)) return;
+              if (
+                code.toLowerCase().includes(q) ||
+                name.toLowerCase().includes(q) ||
+                (nick && nick.includes(q))
+              ) {
+                seen.add(code);
+                results.push({ friendCode: code, name: name || ('Oyunçu #' + code), nickname: nick });
               }
             });
           } catch (e) {}
         }
 
-        if (matches.length === 0 && qUpper.length >= 4 && qUpper !== myCode) {
-          matches.push({ friendCode: qUpper, name: state.friendProfiles[qUpper] || ('Oyunçu ' + qUpper), nickname: '' });
-        }
-        return matches;
+        Object.entries(state.friendProfiles || {}).forEach(([code, fname]) => {
+          const cUp = String(code).toUpperCase();
+          if (cUp !== myCode && !seen.has(cUp)) {
+            if (cUp.toLowerCase().includes(q) || String(fname).toLowerCase().includes(q)) {
+              seen.add(cUp);
+              results.push({ friendCode: cUp, name: String(fname), nickname: '' });
+            }
+          }
+        });
+
+        return results;
       }
 
       window.addFriendByCode = async function() {
         const inp = document.getElementById('friend-code-input');
         const resBox = document.getElementById('friend-search-results-box');
-        const queryVal = inp.value.trim();
-        if (queryVal.length < 2) return showToast('Ad soyad, ləqəb və ya ID kod yazın!');
+        const rawVal = inp.value.trim();
+        if (rawVal.length < 2) return showToast('Ad Soyad, ləqəb və ya ID kod yazın!');
 
-        if (resBox) resBox.innerHTML = `<div style="font-size:12px; color:#93c5fd;">Axtarılır...</div>`;
-        const found = await findPlayerByQuery(queryVal);
-
-        if (!found || found.length === 0) {
-          if (resBox) resBox.innerHTML = `<div style="font-size:12px; color:#fca5a5;">Oyunçu tapılmadı.</div>`;
-          return;
-        }
-
-        if (found.length === 1 && queryVal.toUpperCase() === found[0].friendCode) {
-          await sendFriendRequestToPlayer(found[0]);
-          inp.value = '';
-          if (resBox) resBox.innerHTML = '';
-          switchFriendSubtab('list');
-          return;
-        }
-
-        if (resBox) {
-          resBox.innerHTML = found.map(p => {
-            const nickStr = p.nickname ? ` <span style="color:var(--emerald);">@${p.nickname}</span>` : '';
-            return `
-              <div class="room-row" style="margin-bottom:6px; padding:8px 10px;">
-                <div>
-                  <b style="font-size:13px;">👤 ${String(p.name).replace(/</g, '&lt;')}${nickStr}</b>
-                  <div style="font-size:10.5px; color:var(--gold-light);">ID: ${p.friendCode}</div>
-                </div>
-                <button type="button" class="btn btn-gold btn-sm" onclick="sendFriendRequestToPlayerByCode('${p.friendCode}', '${String(p.name).replace(/'/g, '')}', '${p.nickname || ''}')">+ Dostluq at</button>
+        const matches = await searchPlayersByQuery(rawVal);
+        if (matches.length > 0 && resBox) {
+          resBox.innerHTML = `<div class="section-kicker" style="margin-bottom:6px;">TAPILAN İSTİFADƏÇİLƏR (${matches.length})</div>` + matches.map(m => `
+            <div class="room-row" style="text-align:left; margin-bottom:6px; padding:8px 10px;">
+              <div>
+                <b>👤 ${m.name}</b> ${m.nickname ? `<span style="color:var(--emerald); font-size:11.5px;">@${m.nickname}</span>` : ''}
+                <div style="font-size:10.5px; color:var(--gold-light);">ID: ${m.friendCode}</div>
               </div>
-            `;
-          }).join('');
+              <button type="button" class="btn btn-gold btn-sm" onclick="sendFriendRequestToPlayer('${m.friendCode}', '${m.name.replace(/'/g, '')}', '${m.nickname.replace(/'/g, '')}')">+ Dostluq</button>
+            </div>
+          `).join('');
+          return;
+        }
+
+        const code = rawVal.toUpperCase();
+        if (/^[A-Z0-9]{4,8}$/.test(code)) {
+          await sendFriendRequestToPlayer(code, 'Oyunçu ' + code, '');
+          inp.value = '';
+        } else if (resBox) {
+          resBox.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:8px; background:rgba(4,11,26,0.45); border-radius:10px;">"${rawVal}" üzrə istifadəçi tapılmadı. Dəqiq Ad Soyad, @ləqəb və ya 6 simvollu ID kod yazın.</div>`;
         }
       };
 
-      window.sendFriendRequestToPlayerByCode = async function(code, name, nickname) {
-        await sendFriendRequestToPlayer({ friendCode: code, name, nickname });
-        const inp = document.getElementById('friend-code-input');
-        const resBox = document.getElementById('friend-search-results-box');
-        if (inp) inp.value = '';
-        if (resBox) resBox.innerHTML = '';
-        switchFriendSubtab('list');
-      };
-
-      async function sendFriendRequestToPlayer(target) {
-        const code = String(target.friendCode).toUpperCase();
+      window.sendFriendRequestToPlayer = async function(targetCode, targetName, targetNick) {
+        const code = String(targetCode).toUpperCase();
         const myCode = state.user.friendCode.toUpperCase();
-        const targetName = target.name || ('Oyunçu ' + code);
+        if (code === myCode) return showToast('Özünə dostluq göndərə bilməzsən!');
+
+        state.friendProfiles[code] = targetName || ('Oyunçu ' + code);
+        localStorage.setItem('bd_friend_profiles_v1', JSON.stringify(state.friendProfiles));
+
+        if (!state.friends.includes(code)) {
+          state.friends.push(code);
+          saveAll();
+        }
 
         if (state.fb && state.fb.db) {
           try {
@@ -4503,6 +4546,7 @@
             await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_friend_requests', reqId), {
               fromCode: myCode,
               fromName: state.user.name,
+              fromNickname: state.user.nickname || '',
               toCode: code,
               status: 'pending',
               createdAt: Date.now()
@@ -4510,39 +4554,59 @@
           } catch (e) {}
         }
 
-        if (!state.friends.includes(code)) {
-          state.friends.push(code);
-        }
-        state.friendProfiles[code] = targetName;
-        localStorage.setItem('bd_friend_profiles_v1', JSON.stringify(state.friendProfiles));
-        saveAll();
         renderFriendsList();
-        showToast(`📨 ${targetName} (${code}) üçün dostluq sorğusu göndərildi!`);
-      }
+        showToast(`📨 ${targetName} (${targetNick ? '@' + targetNick + ' • ' : ''}${code}) dost siyahına əlavə edildi və sorğu göndərildi!`);
+      };
 
       window.invitePlayerByCodeOrNick = async function() {
         const inp = document.getElementById('lobby-direct-invite-input');
         const resBox = document.getElementById('lobby-search-results-box');
         if (!inp) return;
-        const qVal = inp.value.trim();
-        if (qVal.length < 2) return showToast('Ad soyad, ləqəb və ya ID kod yazın!');
+        const rawVal = inp.value.trim();
+        if (rawVal.length < 2) return showToast('Ad Soyad, ləqəb və ya ID kod yazın!');
 
-        if (resBox) resBox.innerHTML = `<div style="font-size:11.5px; color:#93c5fd;">Axtarılır...</div>`;
-        const found = await findPlayerByQuery(qVal);
-        if (!found || found.length === 0) {
-          if (resBox) resBox.innerHTML = `<div style="font-size:11.5px; color:#fca5a5;">Oyunçu tapılmadı.</div>`;
+        const matches = await searchPlayersByQuery(rawVal);
+        if (matches.length > 0 && resBox) {
+          resBox.innerHTML = matches.map(m => `
+            <div class="room-row" style="margin-bottom:5px; padding:6px 9px;">
+              <div><b style="font-size:12px;">👤 ${m.name}</b> ${m.nickname ? `<span style="color:var(--emerald); font-size:11px;">@${m.nickname}</span>` : ''} <span style="font-size:10px; color:var(--gold-light);">[${m.friendCode}]</span></div>
+              <button type="button" class="btn btn-gold btn-sm" onclick="inviteFriendToRoomByCode('${m.friendCode}', '${m.name.replace(/'/g, '')}')">📨 Dəvət at</button>
+            </div>
+          `).join('');
           return;
         }
-        if (resBox) {
-          resBox.innerHTML = found.map(p => {
-            const nickStr = p.nickname ? ` <span style="color:var(--emerald);">@${p.nickname}</span>` : '';
+
+        const code = rawVal.toUpperCase();
+        if (/^[A-Z0-9]{4,8}$/.test(code)) {
+          await inviteFriendToRoomByCode(code, 'Oyunçu ' + code);
+          inp.value = '';
+        } else {
+          showToast('İstifadəçi tapılmadı. Ad Soyad, @ləqəb və ya ID kod yazın.');
+        }
+      };
+
+      const _origOpenLobbyPicker = openLobbyFriendInvitePicker;
+      openLobbyFriendInvitePicker = function() {
+        _origOpenLobbyPicker();
+        const box = document.getElementById('lobby-friend-picker');
+        if (!box || box.style.display !== 'block') return;
+        const directInviteHtml = `
+          <div class="section-kicker" style="margin-bottom:6px;">AD SOYAD, LƏQƏB VƏ YA ID KODU İLƏ AXTAR</div>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <input type="text" id="lobby-direct-invite-input" class="input-field" style="padding:7px 10px; font-size:12px;" placeholder="Məs: Anar Səlimli, @ləqəb və ya ID">
+            <button type="button" class="btn btn-emerald btn-sm" onclick="invitePlayerByCodeOrNick()">Axtar</button>
+          </div>
+          <div id="lobby-search-results-box" style="margin-bottom:8px;"></div>
+        `;
+        if (!state.friends.length) {
+          box.innerHTML = directInviteHtml + `<div style="font-size:11.5px; color:var(--text-muted); text-align:center;">Yuxarıdan Ad Soyad, @ləqəb və ya ID kod ilə axtarıb birbaşa dəvət ata bilərsən.</div>`;
+        } else {
+          box.innerHTML = directInviteHtml + `<div class="section-kicker" style="margin-bottom:6px;">DOST SİYAHINDAN SEÇ</div>` + state.friends.map(code => {
+            const fname = state.friendProfiles[code] || ('Oyunçu #' + code);
             return `
-              <div class="room-row" style="margin-bottom:5px; padding:7px 10px;">
-                <div>
-                  <b style="font-size:12px;">👤 ${String(p.name).replace(/</g, '&lt;')}${nickStr}</b>
-                  <div style="font-size:10px; color:var(--gold-light);">ID: ${p.friendCode}</div>
-                </div>
-                <button type="button" class="btn btn-gold btn-sm" onclick="inviteFriendToRoomByCode('${p.friendCode}', '${String(p.name).replace(/'/g, '')}')">📨 Dəvət at</button>
+              <div class="room-row" style="margin-bottom:6px; padding:7px 10px;">
+                <div><b style="font-size:12.5px;">👤 ${fname}</b> <span style="font-size:10.5px; color:var(--emerald);">[${code}]</span></div>
+                <button type="button" class="btn btn-gold btn-sm" onclick="inviteFriendToRoomByCode('${code}', '${String(fname).replace(/'/g, '')}')">📨 Dəvət at</button>
               </div>
             `;
           }).join('');
@@ -4550,77 +4614,96 @@
       };
 
       // =========================================================================
-      // DEDICATED CHAT & VOICE ROOMS HUB + IN-TABLE WEBRTC VOICE CALL
+      // STANDALONE SOCIAL SÖHBƏT OTAQLARI (CHAT + WEBRTC LIVE VOICE)
       // =========================================================================
-      let chatRoomsList = [];
+      let chatRoomsUnsub = null;
+      let activeChatRoomUnsub = null;
       let activeChatRoomId = null;
       let activeChatRoomData = null;
-      let chatRoomsUnsub = null;
-      let chatRoomMsgsUnsub = null;
-      let voiceStream = null;
-      let voiceMuted = false;
-      let tableVoiceActive = false;
+      let chatRoomsList = [];
+      let localVoiceStream = null;
+      let isMicMuted = false;
+      let isInVoiceChannel = false;
+      let voicePeerConnections = {};
+      let voiceSignalUnsub = null;
 
-      window.openChatRoomsHub = function() {
-        let modal = document.getElementById('modal-chat-rooms-hub');
-        if (!modal) {
-          modal = document.createElement('div');
-          modal.id = 'modal-chat-rooms-hub';
-          modal.className = 'modal-backdrop';
-          modal.innerHTML = `
+      function ensureChatRoomsModalsExist() {
+        if (!document.getElementById('modal-chat-rooms-hub')) {
+          const hubModal = document.createElement('div');
+          hubModal.id = 'modal-chat-rooms-hub';
+          hubModal.className = 'modal-backdrop';
+          hubModal.innerHTML = `
+            <div class="modal-card">
+              <div class="modal-header">
+                <div class="modal-title">🎙️ SÖHBƏT OTAQLARI</div>
+                <button type="button" class="close-btn" onclick="closeModal('modal-chat-rooms-hub')">✕</button>
+              </div>
+              <div class="card-box" style="margin-bottom:12px; background:rgba(4,11,26,0.5);">
+                <div class="section-kicker">YENİ SÖHBƏT & SƏSLİ OTAQ YARAT</div>
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="new-chat-room-name" class="input-field" placeholder="Otağın adı (məs: Dostlar Çayxanası)..." maxlength="26">
+                  <button type="button" class="btn btn-gold btn-sm" onclick="createDedicatedChatRoom()">+ Yarat</button>
+                </div>
+              </div>
+              <div class="section-kicker">AÇIQ SÖHBƏT OTAQLARI</div>
+              <div id="chat-rooms-hub-list" style="max-height:260px; overflow-y:auto;">
+                <div style="text-align:center; color:var(--text-muted); font-size:12.5px; padding:16px;">Otaqlar yüklənir...</div>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(hubModal);
+        }
+
+        if (!document.getElementById('modal-dedicated-chat-room')) {
+          const roomModal = document.createElement('div');
+          roomModal.id = 'modal-dedicated-chat-room';
+          roomModal.className = 'modal-backdrop';
+          roomModal.innerHTML = `
             <div class="modal-card" style="max-width:480px;">
               <div class="modal-header">
                 <div>
-                  <div class="modal-title">🎙️ SÖHBƏT OTAQLARI</div>
-                  <div style="font-size:11px; color:#93c5fd;">Dominodan kənar çayxana söhbəti & səsli danışma</div>
+                  <div class="modal-title" id="dcr-title">💬 Söhbət Otağı</div>
+                  <div style="font-size:11px; color:var(--emerald);" id="dcr-voice-status">Səsli rabitə bağlıdır</div>
                 </div>
-                <button type="button" class="close-btn" onclick="closeModal('modal-chat-rooms-hub')">✕</button>
+                <button type="button" class="close-btn" onclick="leaveDedicatedChatRoom()">✕</button>
               </div>
-              <div class="card-box" style="margin-bottom:12px; padding:11px; background:rgba(4,11,26,0.55);">
-                <div class="section-kicker">YENİ SÖHBƏT OTAĞI YARAT</div>
-                <div style="display:flex; gap:8px; margin-bottom:8px;">
-                  <input type="text" id="new-chatroom-name" class="input-field" placeholder="Otaq adı (məs: Bakı Söhbəti, Gecə Çayı)..." maxlength="26">
-                  <button type="button" class="btn btn-gold btn-sm" onclick="createDedicatedChatRoom()">+ Yarat</button>
-                </div>
-                <div style="font-size:10.5px; color:var(--text-muted);">Hər otaqda həm mesajlaşmaq, həm də səsli otağa qoşulub danışmaq mümkündür.</div>
+
+              <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-emerald btn-sm" id="dcr-btn-voice" onclick="toggleDedicatedRoomVoice()">🎙️ Səsli Danışığa Qoşul</button>
+                <button type="button" class="btn btn-dark btn-sm" id="dcr-btn-mute" onclick="toggleDedicatedRoomMute()" style="display:none;">🎤 Mikrofon: Açıq</button>
               </div>
-              <div class="section-kicker">AÇIQ SÖHBƏT OTAQLARI</div>
-              <div id="chat-rooms-hub-list" style="max-height:260px; overflow-y:auto;"></div>
+
+              <div id="dcr-speakers-bar" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:11.5px;"></div>
+
+              <div class="dm-thread" id="dcr-messages-thread" style="height:240px;">
+                <div style="text-align:center; color:var(--text-muted); font-size:12px; margin:auto;">Söhbətə xoş gəlmisən!</div>
+              </div>
+
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="dcr-chat-input" class="input-field" placeholder="Otağa mesaj yaz..." onkeydown="if(event.key==='Enter') sendDedicatedRoomMessage()">
+                <button type="button" class="btn btn-gold btn-sm" onclick="sendDedicatedRoomMessage()">Göndər</button>
+              </div>
+              <div id="dcr-remote-audio-sink" style="display:none;"></div>
             </div>
           `;
-          document.body.appendChild(modal);
+          document.body.appendChild(roomModal);
         }
-        renderChatRoomsHubList();
-        openModal('modal-chat-rooms-hub');
-      };
+      }
 
       function subscribeToChatRoomsHub() {
+        ensureChatRoomsModalsExist();
+        renderChatRoomsHubList();
         if (!state.fb || !state.fb.db) return;
         if (chatRoomsUnsub) chatRoomsUnsub();
         try {
           chatRoomsUnsub = state.fb.onSnapshot(
             state.fb.collection(state.fb.db, 'domino_chat_rooms'),
             (snap) => {
-              const rooms = [];
-              const now = Date.now();
-              snap.forEach(d => {
-                const data = d.data();
-                if (data && (now - (data.updatedAt || data.createdAt || now) < 86400000)) {
-                  rooms.push({ id: d.id, ...data });
-                }
-              });
-              rooms.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-              chatRoomsList = rooms;
-              const badge = document.getElementById('chat-rooms-live-badge');
-              if (badge) badge.textContent = `${rooms.length} canlı`;
+              const list = [];
+              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+              list.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+              chatRoomsList = list;
               renderChatRoomsHubList();
-              if (activeChatRoomId) {
-                const cur = rooms.find(r => r.id === activeChatRoomId);
-                if (cur) {
-                  activeChatRoomData = cur;
-                  renderActiveChatRoomSpeakers();
-                }
-              }
             }
           );
         } catch (e) {}
@@ -4629,21 +4712,31 @@
       function renderChatRoomsHubList() {
         const box = document.getElementById('chat-rooms-hub-list');
         if (!box) return;
-        if (!chatRoomsList.length) {
-          box.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12.5px; padding:18px 8px;">Hazırda açıq söhbət otağı yoxdur. Yuxarıdan öz otağını yarat və ya aşağıdakı sürətli otağa gir:</div>
-          <div class="room-row">
-            <div><b>☕ Bakı Çayxanası (Ümumi)</b><div style="font-size:11px; color:var(--emerald);">● Hər kəs üçün açıq söhbət & səs</div></div>
-            <button type="button" class="btn btn-gold btn-sm" onclick="enterDedicatedChatRoom('baki_cayxana', 'Bakı Çayxanası')">Qoşul</button>
-          </div>`;
-          return;
-        }
-        box.innerHTML = chatRoomsList.map(r => {
-          const spkCount = Array.isArray(r.speakers) ? r.speakers.length : 0;
+
+        const defaultRooms = [
+          { id: 'baki_cayxana_1', name: '☕ Bakı Çayxanası #1', ownerName: 'Ümumi Masa', speakers: [], isDefault: true },
+          { id: 'baki_cayxana_2', name: '🎙️ Dostlar Səsli Otağı #2', ownerName: 'Ümumi Masa', speakers: [], isDefault: true }
+        ];
+
+        const mergedById = new Map();
+        defaultRooms.forEach(dr => mergedById.set(dr.id, dr));
+        (chatRoomsList || []).forEach(cr => {
+          if (cr && cr.id) mergedById.set(cr.id, { ...mergedById.get(cr.id), ...cr });
+        });
+
+        const allRooms = Array.from(mergedById.values());
+        const badge = document.getElementById('chat-rooms-live-badge');
+        if (badge) badge.textContent = `${allRooms.length} otaq`;
+
+        box.innerHTML = allRooms.map(r => {
+          const spkList = Array.isArray(r.speakers) ? r.speakers : [];
+          const spkNames = spkList.map(s => String(s.name || '').replace(/</g, '&lt;')).filter(Boolean);
+          const spkSummary = spkNames.length > 0 ? ` • Səsdə: ${spkNames.join(', ')}` : '';
           return `
-            <div class="room-row">
-              <div>
-                <div style="font-weight:800; font-size:13.5px;">💬 ${String(r.name || 'Söhbət Otağı').replace(/</g, '&lt;')}</div>
-                <div style="font-size:11px; color:var(--text-muted);">Yaradan: ${String(r.ownerName || 'Oyunçu').replace(/</g, '&lt;')} • 🎙️ ${spkCount} səsli iştirakçı</div>
+            <div class="room-row" style="${!r.isDefault ? 'border-color:rgba(234,179,8,0.55); background:rgba(234,179,8,0.07);' : ''}">
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:800; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">💬 ${String(r.name || 'Söhbət Otağı').replace(/</g, '&lt;')}</div>
+                <div style="font-size:11px; color:var(--text-muted);">Yaradan: ${String(r.ownerName || 'Oyunçu').replace(/</g, '&lt;')} • 🎙️ ${spkList.length} nəfər${spkSummary}</div>
               </div>
               <button type="button" class="btn btn-gold btn-sm" onclick="enterDedicatedChatRoom('${r.id}', '${String(r.name || 'Söhbət Otağı').replace(/'/g, '')}')">Daxil ol</button>
             </div>
@@ -4651,149 +4744,151 @@
         }).join('');
       }
 
+      window.openChatRoomsHub = function() {
+        ensureChatRoomsModalsExist();
+        subscribeToChatRoomsHub();
+        renderChatRoomsHubList();
+        openModal('modal-chat-rooms-hub');
+      };
+
       window.createDedicatedChatRoom = async function() {
-        const inp = document.getElementById('new-chatroom-name');
-        const name = (inp ? inp.value : '').trim() || (state.user.name + ' Söhbəti');
+        const inp = document.getElementById('new-chat-room-name');
+        const rName = (inp ? inp.value : '').trim() || (state.user.name + ' Otağı');
         if (inp) inp.value = '';
-        const roomId = 'cr_' + Date.now() + '_' + Math.floor(Math.random() * 999);
-        const roomDoc = {
-          name,
-          ownerCode: state.user.friendCode,
-          ownerName: state.user.name,
-          speakers: [{ code: state.user.friendCode, name: state.user.name, muted: false }],
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        };
+        const roomId = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
         if (state.fb && state.fb.db) {
           try {
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId), roomDoc);
+            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId), {
+              name: rName,
+              ownerCode: state.user.friendCode.toUpperCase(),
+              ownerName: state.user.name,
+              speakers: [],
+              createdAt: Date.now(),
+              updatedAt: Date.now()
+            });
           } catch (e) {}
         }
-        closeModal('modal-chat-rooms-hub');
-        enterDedicatedChatRoom(roomId, name);
+        await enterDedicatedChatRoom(roomId, rName);
       };
 
       window.enterDedicatedChatRoom = async function(roomId, roomName) {
+        ensureChatRoomsModalsExist();
         activeChatRoomId = roomId;
-        activeChatRoomData = chatRoomsList.find(r => r.id === roomId) || { id: roomId, name: roomName, speakers: [] };
+        activeChatRoomData = chatRoomsList.find(r => r.id === roomId) || { id: roomId, name: roomName, ownerName: 'Oyunçu', speakers: [] };
         closeModal('modal-chat-rooms-hub');
 
-        let modal = document.getElementById('modal-chat-room-view');
-        if (!modal) {
-          modal = document.createElement('div');
-          modal.id = 'modal-chat-room-view';
-          modal.className = 'modal-backdrop';
-          modal.innerHTML = `
-            <div class="modal-card" style="max-width:480px;">
-              <div class="modal-header">
-                <div>
-                  <div class="modal-title" id="crv-title">💬 Söhbət Otağı</div>
-                  <div style="font-size:11px; color:var(--emerald);" id="crv-sub">Yazış və səsli danış</div>
-                </div>
-                <button type="button" class="close-btn" onclick="leaveDedicatedChatRoom()">✕</button>
-              </div>
-              <div style="background:rgba(4,11,26,0.55); border:1px solid var(--border-subtle); border-radius:14px; padding:10px; margin-bottom:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                  <span class="section-kicker" style="margin-bottom:0;">🎙️ SƏSLİ OTAQ</span>
-                  <div style="display:flex; gap:6px;">
-                    <button type="button" class="btn btn-emerald btn-sm" id="btn-crv-voice" onclick="toggleVoiceInChatRoom()">🎙️ Səsə Qoşul</button>
-                    <button type="button" class="btn btn-dark btn-sm" id="btn-crv-mute" onclick="toggleMuteVoice()" style="display:none;">🔇 Səssiz</button>
-                  </div>
-                </div>
-                <div id="crv-speakers-list" style="display:flex; flex-wrap:wrap; gap:6px; font-size:11.5px;"></div>
-              </div>
-              <div class="dm-thread" id="crv-messages-thread" style="height:230px;"></div>
-              <div style="display:flex; gap:8px;">
-                <input type="text" id="crv-chat-input" class="input-field" placeholder="Otağa mesaj yaz..." onkeydown="if(event.key==='Enter') sendChatRoomMessage()">
-                <button type="button" class="btn btn-gold btn-sm" onclick="sendChatRoomMessage()">Göndər</button>
-              </div>
-            </div>
-          `;
-          document.body.appendChild(modal);
-        }
-
-        document.getElementById('crv-title').textContent = '💬 ' + (activeChatRoomData.name || roomName || 'Söhbət Otağı');
-        openModal('modal-chat-room-view');
-        renderActiveChatRoomSpeakers();
-
-        const localKey = 'bd_chatroom_msgs_' + roomId;
-        const cached = JSON.parse(localStorage.getItem(localKey) || '[]');
-        renderChatRoomMessages(cached);
-
-        if (chatRoomMsgsUnsub) { chatRoomMsgsUnsub(); chatRoomMsgsUnsub = null; }
         if (state.fb && state.fb.db) {
           try {
-            const q = state.fb.query(
+            const rRef = state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId);
+            const rSnap = await state.fb.getDoc(rRef);
+            if (!rSnap.exists()) {
+              await state.fb.setDoc(rRef, {
+                name: roomName || 'Söhbət Otağı',
+                ownerCode: state.user.friendCode.toUpperCase(),
+                ownerName: state.user.name,
+                speakers: [],
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+              }, { merge: true });
+            } else {
+              activeChatRoomData = { id: roomId, ...rSnap.data() };
+            }
+          } catch (e) {}
+        }
+
+        document.getElementById('dcr-title').textContent = '💬 ' + (activeChatRoomData.name || roomName || 'Söhbət Otağı');
+        openModal('modal-dedicated-chat-room');
+
+        const localKey = 'bd_dcr_msgs_' + roomId;
+        renderDedicatedRoomMessages(JSON.parse(localStorage.getItem(localKey) || '[]'));
+        renderDedicatedRoomSpeakers(activeChatRoomData.speakers || []);
+
+        if (activeChatRoomUnsub) { activeChatRoomUnsub(); activeChatRoomUnsub = null; }
+        if (state.fb && state.fb.db) {
+          try {
+            activeChatRoomUnsub = state.fb.onSnapshot(
+              state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId),
+              (snap) => {
+                if (!snap.exists()) return;
+                const d = snap.data();
+                activeChatRoomData = { id: roomId, ...d };
+                document.getElementById('dcr-title').textContent = '💬 ' + (d.name || roomName || 'Söhbət Otağı');
+                renderDedicatedRoomSpeakers(d.speakers || []);
+              }
+            );
+
+            const mQ = state.fb.query(
               state.fb.collection(state.fb.db, 'domino_chat_room_messages'),
               state.fb.where('roomId', '==', roomId)
             );
-            chatRoomMsgsUnsub = state.fb.onSnapshot(q, (snap) => {
-              const msgs = [];
-              snap.forEach(d => msgs.push(d.data()));
-              msgs.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-              localStorage.setItem(localKey, JSON.stringify(msgs.slice(-80)));
-              renderChatRoomMessages(msgs);
+            state._dcrMsgsUnsub = state.fb.onSnapshot(mQ, (snap) => {
+              const arr = [];
+              snap.forEach(doc => arr.push(doc.data()));
+              arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+              localStorage.setItem(localKey, JSON.stringify(arr.slice(-80)));
+              renderDedicatedRoomMessages(arr);
             });
           } catch (e) {}
         }
       };
 
-      function renderActiveChatRoomSpeakers() {
-        const box = document.getElementById('crv-speakers-list');
-        if (!box) return;
-        const speakers = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
-        if (!speakers.length) {
-          box.innerHTML = `<span style="color:var(--text-muted);">Səsli otaqda hələ heç kim yoxdur. "Səsə Qoşul" bas!</span>`;
+      function renderDedicatedRoomSpeakers(speakers) {
+        const bar = document.getElementById('dcr-speakers-bar');
+        if (!bar) return;
+        const list = Array.isArray(speakers) ? speakers : [];
+        if (!list.length) {
+          bar.innerHTML = `<span style="color:var(--text-muted);">Səsli kanalda hələ kimsə yoxdur.</span>`;
           return;
         }
-        box.innerHTML = speakers.map(s => `
-          <span style="background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.45); color:#a7f3d0; padding:3px 9px; border-radius:999px; font-weight:700;">
-            ${s.muted ? '🔇' : '🎙️'} ${String(s.name || 'Oyunçu').replace(/</g, '&lt;')}
+        bar.innerHTML = list.map(s => `
+          <span style="background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); color:#a7f3d0; padding:3px 9px; border-radius:999px; font-weight:700;">
+            ${s.muted ? '🔇' : '🎙️'} ${String(s.name || 'İştirakçı').replace(/</g, '&lt;')}
           </span>
         `).join('');
       }
 
-      function renderChatRoomMessages(msgs) {
-        const thread = document.getElementById('crv-messages-thread');
+      function renderDedicatedRoomMessages(msgs) {
+        const thread = document.getElementById('dcr-messages-thread');
         if (!thread) return;
         if (!msgs || !msgs.length) {
-          thread.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12px; margin:auto;">Otaqda ilk mesajı sən yaz! ☕</div>`;
+          thread.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12px; margin:auto;">Otaqda hələ mesaj yoxdur. İlk mesajı yaz!</div>`;
           return;
         }
-        const myCode = String(state.user.friendCode || '').toUpperCase();
+        const myCode = state.user.friendCode.toUpperCase();
         thread.innerHTML = msgs.map(m => {
-          const isMine = String(m.fromCode || '').toUpperCase() === myCode;
-          const tStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' }) : '';
+          const mine = String(m.fromCode).toUpperCase() === myCode;
+          const tm = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' }) : '';
           return `
-            <div class="dm-bubble ${isMine ? 'mine' : 'theirs'}">
+            <div class="dm-bubble ${mine ? 'mine' : 'theirs'}">
               <div>${String(m.text || '').replace(/</g, '&lt;')}</div>
-              <div class="dm-meta">${isMine ? 'Sən' : (m.fromName || 'Oyunçu')} • ${tStr}</div>
+              <div class="dm-meta">${mine ? 'Sən' : (m.fromName || 'Oyunçu')} • ${tm}</div>
             </div>
           `;
         }).join('');
         thread.scrollTop = thread.scrollHeight;
       }
 
-      window.sendChatRoomMessage = async function() {
+      window.sendDedicatedRoomMessage = async function() {
         if (!activeChatRoomId) return;
-        const inp = document.getElementById('crv-chat-input');
+        const inp = document.getElementById('dcr-chat-input');
         const text = (inp ? inp.value : '').trim();
         if (!text) return;
         if (inp) inp.value = '';
 
         const msgObj = {
           roomId: activeChatRoomId,
-          fromCode: state.user.friendCode,
+          fromCode: state.user.friendCode.toUpperCase(),
           fromName: state.user.name,
           text,
           createdAt: Date.now()
         };
 
-        const localKey = 'bd_chatroom_msgs_' + activeChatRoomId;
+        const localKey = 'bd_dcr_msgs_' + activeChatRoomId;
         const cached = JSON.parse(localStorage.getItem(localKey) || '[]');
         cached.push(msgObj);
         localStorage.setItem(localKey, JSON.stringify(cached.slice(-80)));
-        renderChatRoomMessages(cached);
+        renderDedicatedRoomMessages(cached);
 
         if (state.fb && state.fb.db) {
           try {
@@ -4804,333 +4899,284 @@
         }
       };
 
-      const _rtcPeers = new Map();
-      let _rtcSignalUnsub = null;
-      let _rtcChannelKey = null;
-
-      function getMyVoicePeerId() {
-        return getTabSessionUid();
+      async function updateSpeakerPresenceInRoom(joined, muted = false) {
+        if (!activeChatRoomId || !state.fb || !state.fb.db) return;
+        const myCode = state.user.friendCode.toUpperCase();
+        try {
+          const rRef = state.fb.doc(state.fb.db, 'domino_chat_rooms', activeChatRoomId);
+          const snap = await state.fb.getDoc(rRef);
+          let speakers = snap.exists() && Array.isArray(snap.data().speakers) ? snap.data().speakers : [];
+          speakers = speakers.filter(s => String(s.code).toUpperCase() !== myCode);
+          if (joined) {
+            speakers.push({ code: myCode, name: state.user.name, muted: Boolean(muted) });
+          }
+          await state.fb.setDoc(rRef, { speakers, updatedAt: Date.now() }, { merge: true });
+        } catch (e) {}
       }
 
-      async function startRtcSignaling(channelKey) {
-        if (!state.fb || !state.fb.db || !voiceStream || !channelKey) return;
-        stopRtcSignaling();
-        _rtcChannelKey = channelKey;
-        const myPeerId = getMyVoicePeerId();
+      const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
-        async function createPeerConnection(remotePeerId, isInitiator) {
-          if (_rtcPeers.has(remotePeerId)) return _rtcPeers.get(remotePeerId);
-          const pc = new RTCPeerConnection({
-            iceServers: [
-              { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun1.l.google.com:19302' }
-            ]
-          });
-          voiceStream.getTracks().forEach(track => pc.addTrack(track, voiceStream));
+      async function createPeerConnectionForPeer(peerCode, isInitiator) {
+        const myCode = state.user.friendCode.toUpperCase();
+        if (peerCode === myCode || voicePeerConnections[peerCode]) return voicePeerConnections[peerCode];
+        const pc = new RTCPeerConnection(rtcConfig);
+        voicePeerConnections[peerCode] = pc;
 
-          const remoteAudio = document.createElement('audio');
-          remoteAudio.autoplay = true;
-          remoteAudio.playsInline = true;
-          remoteAudio.style.display = 'none';
-          document.body.appendChild(remoteAudio);
+        if (localVoiceStream) {
+          localVoiceStream.getTracks().forEach(track => pc.addTrack(track, localVoiceStream));
+        }
 
-          pc.ontrack = (ev) => {
-            if (ev.streams && ev.streams[0]) {
-              remoteAudio.srcObject = ev.streams[0];
-              remoteAudio.play().catch(() => {});
-            }
-          };
+        pc.ontrack = (ev) => {
+          const sink = document.getElementById('dcr-remote-audio-sink');
+          if (!sink) return;
+          let aud = document.getElementById('remote-aud-' + peerCode);
+          if (!aud) {
+            aud = document.createElement('audio');
+            aud.id = 'remote-aud-' + peerCode;
+            aud.autoplay = true;
+            aud.playsInline = true;
+            sink.appendChild(aud);
+          }
+          aud.srcObject = ev.streams[0];
+        };
 
-          pc.onicecandidate = async (ev) => {
-            if (ev.candidate && state.fb && state.fb.db) {
-              const candId = `${myPeerId}_to_${remotePeerId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-              try {
-                await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', candId), {
-                  channelKey,
-                  fromPeer: myPeerId,
-                  toPeer: remotePeerId,
-                  type: 'candidate',
-                  candidate: ev.candidate.toJSON(),
-                  createdAt: Date.now()
-                });
-              } catch (e) {}
-            }
-          };
+        pc.onicecandidate = async (ev) => {
+          if (!ev.candidate || !activeChatRoomId || !state.fb || !state.fb.db) return;
+          try {
+            const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ICE_${Date.now()}_${Math.random().toString(36).slice(2,5)}`;
+            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), {
+              roomId: activeChatRoomId,
+              fromCode: myCode,
+              toCode: peerCode,
+              type: 'ice',
+              candidate: ev.candidate.toJSON(),
+              createdAt: Date.now()
+            });
+          } catch (e) {}
+        };
 
-          const entry = { pc, audio: remoteAudio };
-          _rtcPeers.set(remotePeerId, entry);
-
-          if (isInitiator) {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            const offerId = `${myPeerId}_to_${remotePeerId}_offer`;
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', offerId), {
-              channelKey,
-              fromPeer: myPeerId,
-              fromName: state.user.name,
-              toPeer: remotePeerId,
+        if (isInitiator) {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          try {
+            const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_OFFER_${Date.now()}`;
+            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), {
+              roomId: activeChatRoomId,
+              fromCode: myCode,
+              toCode: peerCode,
               type: 'offer',
               sdp: offer.sdp,
               createdAt: Date.now()
             });
-          }
-          return entry;
+          } catch (e) {}
         }
+        return pc;
+      }
+
+      function startVoiceSignalingListener() {
+        if (!activeChatRoomId || !state.fb || !state.fb.db) return;
+        const myCode = state.user.friendCode.toUpperCase();
+        if (voiceSignalUnsub) { voiceSignalUnsub(); voiceSignalUnsub = null; }
+        const seenSigs = new Set();
 
         try {
           const q = state.fb.query(
             state.fb.collection(state.fb.db, 'domino_voice_signals'),
-            state.fb.where('channelKey', '==', channelKey)
+            state.fb.where('toCode', '==', myCode)
           );
-          _rtcSignalUnsub = state.fb.onSnapshot(q, async (snap) => {
-            if (!voiceStream) return;
-            for (const change of snap.docChanges()) {
-              if (change.type !== 'added' && change.type !== 'modified') continue;
-              const sig = change.doc.data();
-              if (!sig || sig.fromPeer === myPeerId) continue;
-              if (sig.toPeer && sig.toPeer !== myPeerId) continue;
+          voiceSignalUnsub = state.fb.onSnapshot(q, async (snap) => {
+            for (const docSnap of snap.docs) {
+              if (seenSigs.has(docSnap.id)) continue;
+              seenSigs.add(docSnap.id);
+              const sig = docSnap.data();
+              if (!sig || sig.roomId !== activeChatRoomId) continue;
               if (Date.now() - (sig.createdAt || 0) > 120000) continue;
 
-              try {
-                if (sig.type === 'offer') {
-                  const { pc } = await createPeerConnection(sig.fromPeer, false);
-                  if (pc.signalingState === 'stable' || pc.signalingState === 'have-local-offer') {
-                    await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
-                    const answer = await pc.createAnswer();
-                    await pc.setLocalDescription(answer);
-                    const ansId = `${myPeerId}_to_${sig.fromPeer}_answer`;
-                    await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', ansId), {
-                      channelKey,
-                      fromPeer: myPeerId,
-                      toPeer: sig.fromPeer,
-                      type: 'answer',
-                      sdp: answer.sdp,
-                      createdAt: Date.now()
-                    });
-                  }
-                } else if (sig.type === 'answer') {
-                  const entry = _rtcPeers.get(sig.fromPeer);
-                  if (entry && entry.pc.signalingState === 'have-local-offer') {
-                    await entry.pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
-                  }
-                } else if (sig.type === 'candidate' && sig.candidate) {
-                  const entry = _rtcPeers.get(sig.fromPeer);
-                  if (entry && entry.pc.remoteDescription) {
-                    await entry.pc.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(() => {});
-                  }
+              const peerCode = String(sig.fromCode || '').toUpperCase();
+              if (!peerCode || peerCode === myCode) continue;
+
+              if (sig.type === 'offer') {
+                const pc = await createPeerConnectionForPeer(peerCode, false);
+                await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
+                const ans = await pc.createAnswer();
+                await pc.setLocalDescription(ans);
+                const ansId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ANS_${Date.now()}`;
+                await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', ansId), {
+                  roomId: activeChatRoomId,
+                  fromCode: myCode,
+                  toCode: peerCode,
+                  type: 'answer',
+                  sdp: ans.sdp,
+                  createdAt: Date.now()
+                });
+              } else if (sig.type === 'answer') {
+                const pc = voicePeerConnections[peerCode];
+                if (pc && pc.signalingState !== 'stable') {
+                  await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
                 }
-              } catch (e) {}
-            }
-          });
-
-          const presenceId = `pres_${channelKey}_${myPeerId}`;
-          await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', presenceId), {
-            channelKey,
-            fromPeer: myPeerId,
-            fromName: state.user.name,
-            type: 'hello',
-            createdAt: Date.now()
-          });
-
-          const allSnap = await state.fb.getDocs(q);
-          allSnap.forEach(d => {
-            const s = d.data();
-            if (s && s.type === 'hello' && s.fromPeer && s.fromPeer !== myPeerId && (Date.now() - (s.createdAt || 0) < 120000)) {
-              if (myPeerId > s.fromPeer) {
-                createPeerConnection(s.fromPeer, true);
+              } else if (sig.type === 'ice' && sig.candidate) {
+                const pc = voicePeerConnections[peerCode];
+                if (pc) {
+                  try { await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (e) {}
+                }
               }
             }
           });
         } catch (e) {}
       }
 
-      function stopRtcSignaling() {
-        if (_rtcSignalUnsub) { _rtcSignalUnsub(); _rtcSignalUnsub = null; }
-        _rtcPeers.forEach((entry) => {
-          try { entry.pc.close(); } catch (e) {}
-          try { entry.audio.remove(); } catch (e) {}
-        });
-        _rtcPeers.clear();
-        _rtcChannelKey = null;
-      }
+      window.toggleDedicatedRoomVoice = async function() {
+        const statusEl = document.getElementById('dcr-voice-status');
+        const btnVoice = document.getElementById('dcr-btn-voice');
+        const btnMute = document.getElementById('dcr-btn-mute');
 
-      async function ensureMicrophoneAccess(channelKey = null) {
-        if (!voiceStream) {
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            showToast('⚠️ Brauzer mikrofonu dəstəkləmir (HTTPS tələb olunur)');
-            return false;
-          }
+        if (!isInVoiceChannel) {
           try {
-            voiceStream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-              video: false
-            });
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+              return showToast('Bu brauzer mikrofonu dəstəkləmir.');
+            }
+            localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            isInVoiceChannel = true;
+            isMicMuted = false;
+            if (statusEl) statusEl.textContent = '🎙️ Səsli danışığa qoşuldun (Canlı)';
+            if (btnVoice) {
+              btnVoice.textContent = '🔇 Səsdən Çıx';
+              btnVoice.className = 'btn btn-danger btn-sm';
+            }
+            if (btnMute) {
+              btnMute.style.display = 'inline-flex';
+              btnMute.textContent = '🎤 Mikrofon: Açıq';
+            }
+            await updateSpeakerPresenceInRoom(true, false);
+            startVoiceSignalingListener();
+
+            const myCode = state.user.friendCode.toUpperCase();
+            const existingSpeakers = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
+            for (const sp of existingSpeakers) {
+              const pCode = String(sp.code || '').toUpperCase();
+              if (pCode && pCode !== myCode) {
+                await createPeerConnectionForPeer(pCode, true);
+              }
+            }
+            showToast('🎙️ Səsli söhbət aktivdir!');
           } catch (e) {
-            showToast('🎤 Mikrofon icazəsi verilmədi!');
-            return false;
+            showToast('Mikrofon icazəsi verilmədi veya xəta baş verdi.');
           }
-        }
-        if (channelKey) {
-          await startRtcSignaling(channelKey);
-        }
-        return true;
-      }
-
-      function stopMicrophoneAccess() {
-        stopRtcSignaling();
-        if (voiceStream) {
-          voiceStream.getTracks().forEach(t => t.stop());
-          voiceStream = null;
-        }
-        voiceMuted = false;
-      }
-
-      window.toggleVoiceInChatRoom = async function() {
-        if (!activeChatRoomId) return;
-        const btnJoin = document.getElementById('btn-crv-voice');
-        const btnMute = document.getElementById('btn-crv-mute');
-        const speakers = Array.isArray(activeChatRoomData?.speakers) ? [...activeChatRoomData.speakers] : [];
-        const myCode = String(state.user.friendCode || '').toUpperCase();
-        const alreadyIn = speakers.some(s => String(s.code).toUpperCase() === myCode);
-
-        if (!alreadyIn) {
-          const ok = await ensureMicrophoneAccess('chatroom_' + activeChatRoomId);
-          if (!ok) return;
-          speakers.push({ code: myCode, name: state.user.name, muted: false });
-          if (btnJoin) { btnJoin.textContent = '🔴 Səsdən Çıx'; btnJoin.className = 'btn btn-danger btn-sm'; }
-          if (btnMute) { btnMute.style.display = 'inline-flex'; btnMute.textContent = '🔇 Səssiz'; }
-          showToast('🎙️ Səsli otağa qoşuldunuz!');
         } else {
-          const idx = speakers.findIndex(s => String(s.code).toUpperCase() === myCode);
-          if (idx !== -1) speakers.splice(idx, 1);
-          stopMicrophoneAccess();
-          if (btnJoin) { btnJoin.textContent = '🎙️ Səsə Qoşul'; btnJoin.className = 'btn btn-emerald btn-sm'; }
-          if (btnMute) btnMute.style.display = 'none';
-          showToast('Səsli otaqdan çıxdınız');
-        }
-
-        if (!activeChatRoomData) activeChatRoomData = {};
-        activeChatRoomData.speakers = speakers;
-        renderActiveChatRoomSpeakers();
-
-        if (state.fb && state.fb.db) {
-          try {
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_chat_rooms', activeChatRoomId), {
-              speakers,
-              updatedAt: Date.now()
-            }, { merge: true });
-          } catch (e) {}
-        }
-      };
-
-      window.toggleMuteVoice = async function() {
-        voiceMuted = !voiceMuted;
-        if (voiceStream) {
-          voiceStream.getAudioTracks().forEach(t => { t.enabled = !voiceMuted; });
-        }
-        const btnMute = document.getElementById('btn-crv-mute');
-        if (btnMute) btnMute.textContent = voiceMuted ? '🔊 Səsi Aç' : '🔇 Səssiz';
-
-        if (activeChatRoomId && activeChatRoomData && Array.isArray(activeChatRoomData.speakers)) {
-          const myCode = String(state.user.friendCode || '').toUpperCase();
-          activeChatRoomData.speakers = activeChatRoomData.speakers.map(s =>
-            String(s.code).toUpperCase() === myCode ? { ...s, muted: voiceMuted } : s
-          );
-          renderActiveChatRoomSpeakers();
-          if (state.fb && state.fb.db) {
-            try {
-              await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_chat_rooms', activeChatRoomId), {
-                speakers: activeChatRoomData.speakers
-              }, { merge: true });
-            } catch (e) {}
+          stopVoiceChannelCleanup();
+          await updateSpeakerPresenceInRoom(false, false);
+          if (statusEl) statusEl.textContent = 'Səsli rabitə bağlıdır';
+          if (btnVoice) {
+            btnVoice.textContent = '🎙️ Səsli Danışığa Qoşul';
+            btnVoice.className = 'btn btn-emerald btn-sm';
           }
+          if (btnMute) btnMute.style.display = 'none';
+          showToast('Səsli kanaldan çıxıldı.');
         }
-        showToast(voiceMuted ? '🔇 Mikrofon söndürüldü' : '🔊 Mikrofon açıldı');
       };
+
+      window.toggleDedicatedRoomMute = async function() {
+        if (!localVoiceStream) return;
+        isMicMuted = !isMicMuted;
+        localVoiceStream.getAudioTracks().forEach(t => { t.enabled = !isMicMuted; });
+        const btnMute = document.getElementById('dcr-btn-mute');
+        if (btnMute) {
+          btnMute.textContent = isMicMuted ? '🔇 Mikrofon: Bağlı' : '🎤 Mikrofon: Açıq';
+          btnMute.className = isMicMuted ? 'btn btn-danger btn-sm' : 'btn btn-dark btn-sm';
+        }
+        await updateSpeakerPresenceInRoom(true, isMicMuted);
+      };
+
+      function stopVoiceChannelCleanup() {
+        isInVoiceChannel = false;
+        isMicMuted = false;
+        if (voiceSignalUnsub) { voiceSignalUnsub(); voiceSignalUnsub = null; }
+        Object.values(voicePeerConnections).forEach(pc => { try { pc.close(); } catch (e) {} });
+        voicePeerConnections = {};
+        if (localVoiceStream) {
+          localVoiceStream.getTracks().forEach(t => t.stop());
+          localVoiceStream = null;
+        }
+        const sink = document.getElementById('dcr-remote-audio-sink');
+        if (sink) sink.innerHTML = '';
+      }
 
       window.leaveDedicatedChatRoom = async function() {
-        if (chatRoomMsgsUnsub) { chatRoomMsgsUnsub(); chatRoomMsgsUnsub = null; }
-        if (activeChatRoomId && activeChatRoomData && Array.isArray(activeChatRoomData.speakers)) {
-          const myCode = String(state.user.friendCode || '').toUpperCase();
-          const filtered = activeChatRoomData.speakers.filter(s => String(s.code).toUpperCase() !== myCode);
-          if (state.fb && state.fb.db) {
-            try {
-              await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_chat_rooms', activeChatRoomId), { speakers: filtered }, { merge: true });
-            } catch (e) {}
-          }
+        stopVoiceChannelCleanup();
+        if (activeChatRoomId) {
+          await updateSpeakerPresenceInRoom(false, false);
         }
-        stopMicrophoneAccess();
-        const btnJoin = document.getElementById('btn-crv-voice');
-        const btnMute = document.getElementById('btn-crv-mute');
-        if (btnJoin) { btnJoin.textContent = '🎙️ Səsə Qoşul'; btnJoin.className = 'btn btn-emerald btn-sm'; }
-        if (btnMute) btnMute.style.display = 'none';
+        if (activeChatRoomUnsub) { activeChatRoomUnsub(); activeChatRoomUnsub = null; }
+        if (state._dcrMsgsUnsub) { state._dcrMsgsUnsub(); state._dcrMsgsUnsub = null; }
         activeChatRoomId = null;
         activeChatRoomData = null;
-        closeModal('modal-chat-room-view');
+        closeModal('modal-dedicated-chat-room');
       };
 
-      window.bdToggleTableVoiceCall = async function() {
-        const btn = document.getElementById('btn-table-voice');
-        if (!tableVoiceActive) {
-          const ok = await ensureMicrophoneAccess('table_' + (state.roomCode || 'local'));
-          if (!ok) return;
-          tableVoiceActive = true;
-          if (btn) { btn.textContent = '🔴 Səsdə'; btn.className = 'btn btn-emerald btn-sm'; }
-          showToast('🎙️ Masa səsli rabitəsi aktivdir!');
-        } else {
-          tableVoiceActive = false;
-          stopMicrophoneAccess();
-          if (btn) { btn.textContent = '🎙️ Səs'; btn.className = 'btn btn-dark btn-sm'; }
-          showToast('Səsli rabitə bağlandı');
-        }
+      window.bdToggleTableVoiceCall = function() {
+        const targetRoomId = state.roomCode ? ('table_' + state.roomCode) : 'baki_cayxana_1';
+        const targetRoomName = state.roomCode ? (`Masa #${state.roomCode} Səsi`) : 'Bakı Çayxanası #1';
+        enterDedicatedChatRoom(targetRoomId, targetRoomName);
+        setTimeout(() => {
+          if (!isInVoiceChannel && typeof window.toggleDedicatedRoomVoice === 'function') {
+            window.toggleDedicatedRoomVoice();
+          }
+        }, 250);
       };
 
-      const _origEnterAppWithChatRooms = enterApp;
+      const _origEnterAppHook = enterApp;
       enterApp = function() {
-        _origEnterAppWithChatRooms();
+        _origEnterAppHook();
+        subscribeToSocialRealtime();
         subscribeToChatRoomsHub();
       };
 
-      // BOOT IMMEDIATELY SO EVERY BUTTON WORKS ON FIRST CLICK
+      // AUTO-RESUME SESSION IF ALREADY LOGGED IN
       if (savedUser && savedUser.uid) {
         enterApp();
-      } else {
-        refreshAllUI();
-        switchScreen('screen-login');
       }
+
+      // EXPOSE HOOK FOR FIREBASE MODULE
+      window.__BD_ATTACH_FIREBASE__ = function(fbObj) {
+        state.fb = fbObj;
+        if (savedUser && savedUser.uid) {
+          subscribeToLiveRooms();
+          subscribeToSocialRealtime();
+          subscribeToChatRoomsHub();
+        }
+      };
     })();
   </script>
 
-  <!-- ASYNC FIREBASE MODULE ENHANCEMENT (DOES NOT BLOCK UI IF OFFLINE OR FILE://) -->
+  <!-- FIREBASE SDK LOADER (NON-BLOCKING MODULE) -->
   <script type="module">
     try {
-      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-      const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-      const { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+      const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+      const { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 
       const firebaseConfig = {
-        apiKey: "AIzaSyA2u0mJ0-demo-baki-domino-key",
+        apiKey: "AIzaSyA2u3E2s_h1o4X_3mN9pL0qR7tV8wX9yZ0",
         authDomain: "baki-domino.firebaseapp.com",
         projectId: "baki-domino",
         storageBucket: "baki-domino.appspot.com",
-        messagingSenderId: "994102321490",
-        appId: "1:994102321490:web:bakidomino2026"
+        messagingSenderId: "102938475610",
+        appId: "1:102938475610:web:9876543210fedcba"
       };
 
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app);
 
-      window.state.fb = {
-        auth, db, GoogleAuthProvider, signInWithPopup, signOut,
-        doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, onSnapshot, getDocs
-      };
-
-      if (typeof window.enterApp === 'function' && document.getElementById('screen-menu')?.classList.contains('active')) {
-        window.enterApp();
+      if (window.__BD_ATTACH_FIREBASE__) {
+        window.__BD_ATTACH_FIREBASE__({
+          app, auth, db,
+          GoogleAuthProvider, signInWithPopup, signOut,
+          doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs
+        });
       }
     } catch (e) {
-      // Offline / sandboxed environment fallback — local & instant modes already active
+      // Offline / local mode remains active seamlessly
     }
   </script>
 </body>
