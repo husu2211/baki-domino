@@ -4944,7 +4944,7 @@
                 document.getElementById('dcr-title').textContent = '💬 ' + (d.name || roomName || 'Söhbət Otağı');
                 renderDedicatedRoomSpeakers(d.speakers || []);
 
-                // If already in voice, connect to any new speakers (mesh)
+                // If already in voice, connect to any new speakers
                 if (isInVoiceChannel && localVoiceStream) {
                   const myCode = (state.user?.friendCode || '').toUpperCase();
                   const list = Array.isArray(d.speakers) ? d.speakers : [];
@@ -4952,11 +4952,12 @@
                     const pCode = String(sp.code || '').toUpperCase();
                     if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
                       try {
-                        await createPeerConnectionForPeer(pCode, true);
+                        await createPeerConnectionForPeer(pCode);
                       } catch (e) {}
                     }
                   }
                 }
+
               }
             );
 
@@ -5106,16 +5107,62 @@
       }
 
 
-      const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+      const rtcConfig = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+          { urls: 'stun:stun4.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' },
+          { urls: 'stun:openrelay.metered.ca:80' },
+          {
+            urls: 'turn:openrelay.metered.ca:80',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          },
+          {
+            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
+        ],
+        iceCandidatePoolSize: 10
+      };
 
-      async function createPeerConnectionForPeer(peerCode, isInitiator) {
+      // Higher code initiates to avoid glare
+      function shouldIInitiate(myCode, peerCode) {
+        return String(myCode) > String(peerCode);
+      }
+
+      async function createPeerConnectionForPeer(peerCode, forceInitiator = null) {
         const myCode = state.user.friendCode.toUpperCase();
-        if (peerCode === myCode || voicePeerConnections[peerCode]) return voicePeerConnections[peerCode];
+        peerCode = String(peerCode).toUpperCase();
+        if (peerCode === myCode) return null;
+
+        if (voicePeerConnections[peerCode]) {
+          const existing = voicePeerConnections[peerCode];
+          if (existing.connectionState === 'connected' || existing.connectionState === 'connecting') {
+            return existing;
+          }
+          try { existing.close(); } catch (e) {}
+          delete voicePeerConnections[peerCode];
+        }
+
+        const isInitiator = forceInitiator !== null ? forceInitiator : shouldIInitiate(myCode, peerCode);
         const pc = new RTCPeerConnection(rtcConfig);
         voicePeerConnections[peerCode] = pc;
 
+        // Add local audio tracks
         if (localVoiceStream) {
-          localVoiceStream.getTracks().forEach(track => pc.addTrack(track, localVoiceStream));
+          localVoiceStream.getTracks().forEach(track => {
+            try { pc.addTrack(track, localVoiceStream); } catch (e) {}
+          });
         }
 
         pc.ontrack = (ev) => {
@@ -5128,24 +5175,31 @@
             aud.autoplay = true;
             aud.playsInline = true;
             aud.setAttribute('playsinline', 'true');
+            aud.volume = 1.0;
             sink.appendChild(aud);
           }
-          aud.srcObject = ev.streams[0];
-          // Force play (autoplay policies)
+          if (ev.streams && ev.streams[0]) {
+            aud.srcObject = ev.streams[0];
+          } else if (ev.track) {
+            const ms = new MediaStream([ev.track]);
+            aud.srcObject = ms;
+          }
           const tryPlay = () => {
-            const p = aud.play();
-            if (p && typeof p.then === 'function') p.catch(() => {});
+            try {
+              const p = aud.play();
+              if (p && typeof p.then === 'function') p.catch(() => {});
+            } catch (e) {}
           };
           tryPlay();
-          // retry once after short delay
-          setTimeout(tryPlay, 300);
+          setTimeout(tryPlay, 200);
+          setTimeout(tryPlay, 800);
+          showToast('🔊 Səs bağlantısı quruldu');
         };
-
 
         pc.onicecandidate = async (ev) => {
           if (!ev.candidate || !activeChatRoomId || !state.fb || !state.fb.db) return;
           try {
-            const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ICE_${Date.now()}_${Math.random().toString(36).slice(2,5)}`;
+            const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ICE_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
             await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), {
               roomId: activeChatRoomId,
               fromCode: myCode,
@@ -5157,10 +5211,27 @@
           } catch (e) {}
         };
 
+        pc.oniceconnectionstatechange = () => {
+          const st = pc.iceConnectionState;
+          if (st === 'connected' || st === 'completed') {
+            const statusEl = document.getElementById('dcr-voice-status');
+            if (statusEl) statusEl.textContent = '🎙️ Bağlantı aktiv • Səs gedir';
+          } else if (st === 'failed') {
+            // retry once
+            try { pc.restartIce(); } catch (e) {}
+          }
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+            // clean later
+          }
+        };
+
         if (isInitiator) {
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
           try {
+            const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+            await pc.setLocalDescription(offer);
             const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_OFFER_${Date.now()}`;
             await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), {
               roomId: activeChatRoomId,
@@ -5192,40 +5263,65 @@
               seenSigs.add(docSnap.id);
               const sig = docSnap.data();
               if (!sig || sig.roomId !== activeChatRoomId) continue;
-              if (Date.now() - (sig.createdAt || 0) > 120000) continue;
+              if (Date.now() - (sig.createdAt || 0) > 90000) continue;
 
               const peerCode = String(sig.fromCode || '').toUpperCase();
               if (!peerCode || peerCode === myCode) continue;
 
-              if (sig.type === 'offer') {
-                const pc = await createPeerConnectionForPeer(peerCode, false);
-                await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
-                const ans = await pc.createAnswer();
-                await pc.setLocalDescription(ans);
-                const ansId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ANS_${Date.now()}`;
-                await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', ansId), {
-                  roomId: activeChatRoomId,
-                  fromCode: myCode,
-                  toCode: peerCode,
-                  type: 'answer',
-                  sdp: ans.sdp,
-                  createdAt: Date.now()
-                });
-              } else if (sig.type === 'answer') {
-                const pc = voicePeerConnections[peerCode];
-                if (pc && pc.signalingState !== 'stable') {
-                  await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
+              try {
+                if (sig.type === 'offer' && sig.sdp) {
+                  let pc = voicePeerConnections[peerCode];
+                  if (!pc || pc.signalingState === 'closed') {
+                    pc = await createPeerConnectionForPeer(peerCode, false);
+                  }
+                  if (!pc) continue;
+                  if (pc.signalingState === 'stable' || pc.signalingState === 'have-local-offer') {
+                    // glare or already set — ignore or rollback
+                    if (pc.signalingState === 'have-local-offer' && !shouldIInitiate(myCode, peerCode)) {
+                      await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
+                    } else if (pc.signalingState === 'stable') {
+                      // already connected-ish, skip
+                      continue;
+                    }
+                  }
+                  await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
+                  const ans = await pc.createAnswer();
+                  await pc.setLocalDescription(ans);
+                  const ansId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ANS_${Date.now()}`;
+                  await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', ansId), {
+                    roomId: activeChatRoomId,
+                    fromCode: myCode,
+                    toCode: peerCode,
+                    type: 'answer',
+                    sdp: ans.sdp,
+                    createdAt: Date.now()
+                  });
+                } else if (sig.type === 'answer' && sig.sdp) {
+                  const pc = voicePeerConnections[peerCode];
+                  if (pc && (pc.signalingState === 'have-local-offer' || pc.signalingState === 'have-local-pranswer')) {
+                    await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
+                  }
+                } else if (sig.type === 'ice' && sig.candidate) {
+                  const pc = voicePeerConnections[peerCode];
+                  if (pc && pc.remoteDescription) {
+                    try {
+                      await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                    } catch (e) {}
+                  } else if (pc) {
+                    // queue is complex; just try later
+                    setTimeout(async () => {
+                      try { await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (e) {}
+                    }, 500);
+                  }
                 }
-              } else if (sig.type === 'ice' && sig.candidate) {
-                const pc = voicePeerConnections[peerCode];
-                if (pc) {
-                  try { await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (e) {}
-                }
+              } catch (err) {
+                // ignore single signal errors
               }
             }
           });
         } catch (e) {}
       }
+
 
       window.toggleDedicatedRoomVoice = async function() {
         const statusEl = document.getElementById('dcr-voice-status');
@@ -5261,27 +5357,30 @@
             }
             startVoiceSignalingListener();
 
-            // Connect to everyone already in the room (mesh: joiner initiates)
+            // Connect to existing speakers (higher code initiates to avoid glare)
             const myCode = state.user.friendCode.toUpperCase();
             const existingSpeakers = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
             for (const sp of existingSpeakers) {
               const pCode = String(sp.code || '').toUpperCase();
-              if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
-                await createPeerConnectionForPeer(pCode, true);
+              if (pCode && pCode !== myCode) {
+                await createPeerConnectionForPeer(pCode); // uses shouldIInitiate
               }
             }
-            // also re-check after short delay (speakers list may update)
-            setTimeout(async () => {
-              if (!isInVoiceChannel) return;
-              const latest = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
-              for (const sp of latest) {
-                const pCode = String(sp.code || '').toUpperCase();
-                if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
-                  await createPeerConnectionForPeer(pCode, true);
+            // Re-check a few times while speakers list updates
+            [600, 1500, 3000].forEach(delay => {
+              setTimeout(async () => {
+                if (!isInVoiceChannel) return;
+                const latest = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
+                for (const sp of latest) {
+                  const pCode = String(sp.code || '').toUpperCase();
+                  if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
+                    await createPeerConnectionForPeer(pCode);
+                  }
                 }
-              }
-            }, 800);
-            showToast('🎙️ Səsli söhbət aktivdir!');
+              }, delay);
+            });
+            showToast('🎙️ Səsli söhbət aktivdir! Qarşı tərəf də "Səsli Danışığa Qoşul" basmalıdır.');
+
           } catch (e) {
             showToast('Mikrofon icazəsi verilmədi veya xəta baş verdi.');
             isInVoiceChannel = false;
