@@ -2167,9 +2167,15 @@
           enterApp();
           showToast('Xoş gəldin, ' + state.user.name + '!');
         } catch (e) {
-          showToast('Google girişi alınmadı (' + (e.code || 'brauzer məhdudiyyəti') + '). Qonaq kimi daxil ola bilərsən.');
+          const code = e.code || e.message || '';
+          if (code.includes('api-key-not-valid') || code.includes('invalid-api-key')) {
+            showToast('Firebase API key səhvdir! index.html-də firebaseConfig-i öz real açarınla dəyiş.');
+          } else {
+            showToast('Google girişi alınmadı (' + code + '). Qonaq kimi daxil ola bilərsən.');
+          }
         }
       };
+
 
       window.loginAsGuest = function() {
         const r = Math.floor(1000 + Math.random() * 9000);
@@ -5379,14 +5385,19 @@
       const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
       const { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
 
+      // Real Firebase config
       const firebaseConfig = {
-        apiKey: "AIzaSyA2u3E2s_h1o4X_3mN9pL0qR7tV8wX9yZ0",
+        apiKey: "AIzaSyDS8IITuU-CWBdPI4e4vgb4Wb17tgA_Hck",
         authDomain: "baki-domino.firebaseapp.com",
+        databaseURL: "https://baki-domino-default-rtdb.firebaseio.com",
         projectId: "baki-domino",
-        storageBucket: "baki-domino.appspot.com",
-        messagingSenderId: "102938475610",
-        appId: "1:102938475610:web:9876543210fedcba"
+        storageBucket: "baki-domino.firebasestorage.app",
+        messagingSenderId: "527322695972",
+        appId: "1:527322695972:web:7690d9583a1680a51a0bb1",
+        measurementId: "G-PRD9L4HRSR"
       };
+
+
 
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
