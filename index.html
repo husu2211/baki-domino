@@ -4950,6 +4950,11 @@
                 if (isInVoiceChannel && localVoiceStream) {
                   const myCode = (state.user?.friendCode || '').toUpperCase();
                   const list = Array.isArray(d.speakers) ? d.speakers : [];
+                  // drop connections to people who left (so a re-join reconnects cleanly)
+                  const present = new Set(list.map(sp => String(sp.code || '').toUpperCase()));
+                  Object.keys(voicePeerConnections).forEach(code => {
+                    if (!present.has(code)) closeVoicePeer(code);
+                  });
                   for (const sp of list) {
                     const pCode = String(sp.code || '').toUpperCase();
                     if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
@@ -5132,6 +5137,11 @@
             urls: 'turn:openrelay.metered.ca:443?transport=tcp',
             username: 'openrelayproject',
             credential: 'openrelayproject'
+          },
+          {
+            urls: 'turns:openrelay.metered.ca:443?transport=tcp',
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
           }
         ],
         iceCandidatePoolSize: 10
@@ -5142,6 +5152,97 @@
         return String(myCode) > String(peerCode);
       }
 
+      const voicePendingIce = {};
+
+      function setVoiceDebug(msg) {
+        const dbg = document.getElementById('dcr-voice-debug');
+        if (dbg) dbg.textContent = msg;
+      }
+
+      // ---- iOS / Safari audio unlock (must be called from a user tap) ----
+      let _voiceAudioCtx = null;
+      let _tapUnlockArmed = false;
+
+      function playAllRemoteAudio() {
+        const sink = document.getElementById('dcr-remote-audio-sink');
+        if (!sink) return;
+        sink.querySelectorAll('audio').forEach(a => {
+          if (a.srcObject && a.paused) {
+            try {
+              const p = a.play();
+              if (p && typeof p.catch === 'function') p.catch(() => armVoiceTapUnlock());
+            } catch (e) {}
+          }
+        });
+      }
+
+      function unlockVoiceAudio() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            if (!_voiceAudioCtx) _voiceAudioCtx = new AC();
+            if (_voiceAudioCtx.state === 'suspended') _voiceAudioCtx.resume().catch(() => {});
+            const buf = _voiceAudioCtx.createBuffer(1, 1, 22050);
+            const src = _voiceAudioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(_voiceAudioCtx.destination);
+            src.start(0);
+          }
+        } catch (e) {}
+        playAllRemoteAudio();
+      }
+
+      function armVoiceTapUnlock() {
+        if (_tapUnlockArmed) return;
+        _tapUnlockArmed = true;
+        setVoiceDebug('🔈 Səs bloklandı – ekrana bir dəfə toxunun');
+        showToast('🔈 Səsi açmaq üçün ekrana bir dəfə toxunun');
+        const handler = () => {
+          _tapUnlockArmed = false;
+          document.removeEventListener('touchend', handler, true);
+          document.removeEventListener('click', handler, true);
+          unlockVoiceAudio();
+        };
+        document.addEventListener('touchend', handler, true);
+        document.addEventListener('click', handler, true);
+      }
+
+      function closeVoicePeer(peerCode) {
+        const pc = voicePeerConnections[peerCode];
+        if (pc) {
+          try { pc.ontrack = null; pc.onicecandidate = null; pc.oniceconnectionstatechange = null; pc.close(); } catch (e) {}
+          delete voicePeerConnections[peerCode];
+        }
+        delete voicePendingIce[peerCode];
+        const aud = document.getElementById('remote-aud-' + peerCode);
+        if (aud) { try { aud.srcObject = null; } catch (e) {} aud.remove(); }
+      }
+
+      async function sendVoiceSignal(type, peerCode, payload) {
+        const myCode = state.user.friendCode.toUpperCase();
+        if (!activeChatRoomId || !state.fb || !state.fb.db) return;
+        const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        try {
+          await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), Object.assign({
+            roomId: activeChatRoomId,
+            fromCode: myCode,
+            toCode: peerCode,
+            type: type,
+            createdAt: Date.now()
+          }, payload));
+        } catch (e) {
+          setVoiceDebug('❌ Siqnal göndərilmədi (' + (e && (e.code || e.message) || 'xəta') + ') – Firestore qaydalarını yoxlayın');
+        }
+      }
+
+      async function flushPendingIce(peerCode, pc) {
+        const q = voicePendingIce[peerCode] || [];
+        voicePendingIce[peerCode] = [];
+        for (const c of q) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+        }
+      }
+
       async function createPeerConnectionForPeer(peerCode, forceInitiator = null) {
         const myCode = state.user.friendCode.toUpperCase();
         peerCode = String(peerCode).toUpperCase();
@@ -5149,27 +5250,36 @@
 
         if (voicePeerConnections[peerCode]) {
           const existing = voicePeerConnections[peerCode];
-          if (existing.connectionState === 'connected' || existing.connectionState === 'connecting') {
-            return existing;
-          }
-          try { existing.close(); } catch (e) {}
-          delete voicePeerConnections[peerCode];
+          const dead = existing.signalingState === 'closed' ||
+            existing.connectionState === 'failed' ||
+            existing.connectionState === 'closed' ||
+            existing.connectionState === 'disconnected';
+          if (!dead) return existing;
+          closeVoicePeer(peerCode);
         }
 
         const isInitiator = forceInitiator !== null ? forceInitiator : shouldIInitiate(myCode, peerCode);
         const pc = new RTCPeerConnection(rtcConfig);
         voicePeerConnections[peerCode] = pc;
+        voicePendingIce[peerCode] = voicePendingIce[peerCode] || [];
 
-        // Add local audio tracks
+        // Add local audio tracks (or at least a receive-only transceiver)
         if (localVoiceStream) {
           localVoiceStream.getTracks().forEach(track => {
             try { pc.addTrack(track, localVoiceStream); } catch (e) {}
           });
+        } else {
+          try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
         }
 
         pc.ontrack = (ev) => {
-          const sink = document.getElementById('dcr-remote-audio-sink');
-          if (!sink) return;
+          let sink = document.getElementById('dcr-remote-audio-sink');
+          if (!sink) {
+            sink = document.createElement('div');
+            sink.id = 'dcr-remote-audio-sink';
+            sink.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+            document.body.appendChild(sink);
+          }
           let aud = document.getElementById('remote-aud-' + peerCode);
           if (!aud) {
             aud = document.createElement('audio');
@@ -5181,59 +5291,44 @@
             aud.muted = false;
             aud.volume = 1.0;
             sink.appendChild(aud);
-
           }
-          if (ev.streams && ev.streams[0]) {
-            aud.srcObject = ev.streams[0];
-          } else if (ev.track) {
-            const ms = new MediaStream([ev.track]);
-            aud.srcObject = ms;
-          }
+          const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+          if (aud.srcObject !== stream) aud.srcObject = stream;
           const tryPlay = () => {
             try {
               const p = aud.play();
-              if (p && typeof p.then === 'function') p.catch(() => {});
+              if (p && typeof p.catch === 'function') p.catch(() => armVoiceTapUnlock());
             } catch (e) {}
           };
           tryPlay();
-          setTimeout(tryPlay, 200);
-          setTimeout(tryPlay, 800);
-          showToast('🔊 Səs bağlantısı quruldu');
+          setTimeout(tryPlay, 300);
+          setTimeout(tryPlay, 1000);
         };
 
-        pc.onicecandidate = async (ev) => {
-          if (!ev.candidate || !activeChatRoomId || !state.fb || !state.fb.db) return;
-          try {
-            const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ICE_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), {
-              roomId: activeChatRoomId,
-              fromCode: myCode,
-              toCode: peerCode,
-              type: 'ice',
-              candidate: ev.candidate.toJSON(),
-              createdAt: Date.now()
-            });
-          } catch (e) {}
+        pc.onicecandidate = (ev) => {
+          if (!ev.candidate) return;
+          sendVoiceSignal('ice', peerCode, { candidate: ev.candidate.toJSON() });
         };
 
         pc.oniceconnectionstatechange = () => {
           const st = pc.iceConnectionState;
-          const dbg = document.getElementById('dcr-voice-debug');
-          if (dbg) dbg.textContent = 'ICE: ' + st + ' | PC: ' + (pc.connectionState || '-');
+          setVoiceDebug('ICE: ' + st + ' | PC: ' + (pc.connectionState || '-'));
           if (st === 'connected' || st === 'completed') {
             const statusEl = document.getElementById('dcr-voice-status');
             if (statusEl) statusEl.textContent = '🎙️ Bağlantı aktiv • Səs gedir';
             showToast('🔊 Səs bağlantısı quruldu (' + peerCode.slice(0, 6) + ')');
+            playAllRemoteAudio();
           } else if (st === 'failed') {
-            if (dbg) dbg.textContent = 'ICE FAILED – yenidən cəhd...';
-            try { pc.restartIce(); } catch (e) {}
-          }
-        };
-
-
-        pc.onconnectionstatechange = () => {
-          if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
-            // clean later
+            setVoiceDebug('ICE FAILED – yenidən cəhd...');
+            if (isInitiator) {
+              (async () => {
+                try {
+                  const offer = await pc.createOffer({ iceRestart: true });
+                  await pc.setLocalDescription(offer);
+                  await sendVoiceSignal('offer', peerCode, { sdp: offer.sdp });
+                } catch (e) {}
+              })();
+            }
           }
         };
 
@@ -5241,16 +5336,10 @@
           try {
             const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
             await pc.setLocalDescription(offer);
-            const sigId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_OFFER_${Date.now()}`;
-            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', sigId), {
-              roomId: activeChatRoomId,
-              fromCode: myCode,
-              toCode: peerCode,
-              type: 'offer',
-              sdp: offer.sdp,
-              createdAt: Date.now()
-            });
-          } catch (e) {}
+            await sendVoiceSignal('offer', peerCode, { sdp: offer.sdp });
+          } catch (e) {
+            setVoiceDebug('❌ Offer xətası: ' + (e && e.message || e));
+          }
         }
         return pc;
       }
@@ -5260,73 +5349,78 @@
         const myCode = state.user.friendCode.toUpperCase();
         if (voiceSignalUnsub) { voiceSignalUnsub(); voiceSignalUnsub = null; }
         const seenSigs = new Set();
+        const rank = { offer: 0, answer: 1, ice: 2 };
+        let processing = Promise.resolve();
+
+        const handleSignal = async (docSnap) => {
+          const sig = docSnap.data();
+          // consume the signal so it is never replayed
+          try { state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', docSnap.id)).catch(() => {}); } catch (e) {}
+          if (!sig || sig.roomId !== activeChatRoomId) return;
+          if (Date.now() - (sig.createdAt || 0) > 90000) return;
+
+          const peerCode = String(sig.fromCode || '').toUpperCase();
+          if (!peerCode || peerCode === myCode) return;
+
+          try {
+            if (sig.type === 'offer' && sig.sdp) {
+              let pc = voicePeerConnections[peerCode];
+              if (pc && pc.signalingState === 'have-local-offer') {
+                // glare: the higher code wins, the other side rolls back
+                if (shouldIInitiate(myCode, peerCode)) return;
+                await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
+              } else if (pc && pc.remoteDescription) {
+                // a different DTLS fingerprint means the peer re-joined with a brand new session -> start fresh
+                const fp = (t) => ((t || '').match(/a=fingerprint:\S+ (\S+)/) || [])[1];
+                if (fp(pc.remoteDescription.sdp) !== fp(sig.sdp)) { closeVoicePeer(peerCode); pc = null; }
+              }
+              if (!pc || pc.signalingState === 'closed') {
+                pc = await createPeerConnectionForPeer(peerCode, false);
+              }
+              if (!pc) return;
+              await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
+              await flushPendingIce(peerCode, pc);
+              const ans = await pc.createAnswer();
+              await pc.setLocalDescription(ans);
+              await sendVoiceSignal('answer', peerCode, { sdp: ans.sdp });
+            } else if (sig.type === 'answer' && sig.sdp) {
+              const pc = voicePeerConnections[peerCode];
+              if (pc && pc.signalingState === 'have-local-offer') {
+                await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
+                await flushPendingIce(peerCode, pc);
+              }
+            } else if (sig.type === 'ice' && sig.candidate) {
+              const pc = voicePeerConnections[peerCode];
+              if (pc && pc.remoteDescription) {
+                try { await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (e) {}
+              } else {
+                (voicePendingIce[peerCode] = voicePendingIce[peerCode] || []).push(sig.candidate);
+              }
+            }
+          } catch (err) {
+            setVoiceDebug('Siqnal xətası: ' + (err && err.message || err));
+          }
+        };
 
         try {
           const q = state.fb.query(
             state.fb.collection(state.fb.db, 'domino_voice_signals'),
             state.fb.where('toCode', '==', myCode)
           );
-          voiceSignalUnsub = state.fb.onSnapshot(q, async (snap) => {
-            for (const docSnap of snap.docs) {
-              if (seenSigs.has(docSnap.id)) continue;
-              seenSigs.add(docSnap.id);
-              const sig = docSnap.data();
-              if (!sig || sig.roomId !== activeChatRoomId) continue;
-              if (Date.now() - (sig.createdAt || 0) > 90000) continue;
-
-              const peerCode = String(sig.fromCode || '').toUpperCase();
-              if (!peerCode || peerCode === myCode) continue;
-
-              try {
-                if (sig.type === 'offer' && sig.sdp) {
-                  let pc = voicePeerConnections[peerCode];
-                  if (!pc || pc.signalingState === 'closed') {
-                    pc = await createPeerConnectionForPeer(peerCode, false);
-                  }
-                  if (!pc) continue;
-                  if (pc.signalingState === 'stable' || pc.signalingState === 'have-local-offer') {
-                    // glare or already set — ignore or rollback
-                    if (pc.signalingState === 'have-local-offer' && !shouldIInitiate(myCode, peerCode)) {
-                      await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
-                    } else if (pc.signalingState === 'stable') {
-                      // already connected-ish, skip
-                      continue;
-                    }
-                  }
-                  await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
-                  const ans = await pc.createAnswer();
-                  await pc.setLocalDescription(ans);
-                  const ansId = `${activeChatRoomId}_${myCode}_TO_${peerCode}_ANS_${Date.now()}`;
-                  await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', ansId), {
-                    roomId: activeChatRoomId,
-                    fromCode: myCode,
-                    toCode: peerCode,
-                    type: 'answer',
-                    sdp: ans.sdp,
-                    createdAt: Date.now()
-                  });
-                } else if (sig.type === 'answer' && sig.sdp) {
-                  const pc = voicePeerConnections[peerCode];
-                  if (pc && (pc.signalingState === 'have-local-offer' || pc.signalingState === 'have-local-pranswer')) {
-                    await pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
-                  }
-                } else if (sig.type === 'ice' && sig.candidate) {
-                  const pc = voicePeerConnections[peerCode];
-                  if (pc && pc.remoteDescription) {
-                    try {
-                      await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
-                    } catch (e) {}
-                  } else if (pc) {
-                    // queue is complex; just try later
-                    setTimeout(async () => {
-                      try { await pc.addIceCandidate(new RTCIceCandidate(sig.candidate)); } catch (e) {}
-                    }, 500);
-                  }
-                }
-              } catch (err) {
-                // ignore single signal errors
-              }
-            }
+          voiceSignalUnsub = state.fb.onSnapshot(q, (snap) => {
+            // offers first, then answers, then ICE (Firestore returns docs sorted by id, which puts ICE before OFFER)
+            const fresh = snap.docs.filter(d => !seenSigs.has(d.id));
+            fresh.forEach(d => seenSigs.add(d.id));
+            fresh.sort((a, b) => {
+              const A = a.data() || {}, B = b.data() || {};
+              const r = (rank[A.type] ?? 3) - (rank[B.type] ?? 3);
+              return r !== 0 ? r : (A.createdAt || 0) - (B.createdAt || 0);
+            });
+            processing = processing.then(async () => {
+              for (const d of fresh) await handleSignal(d);
+            });
+          }, (err) => {
+            setVoiceDebug('❌ Firestore xətası: ' + (err && (err.code || err.message)) + ' – domino_voice_signals üçün qayda yoxlayın');
           });
         } catch (e) {}
       }
@@ -5339,10 +5433,14 @@
 
         if (!isInVoiceChannel) {
           try {
+            unlockVoiceAudio(); // user tap -> allow audio playback on iOS
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-              return showToast('Bu brauzer mikrofonu dəstəkləmir.');
+              return showToast('Bu brauzer mikrofonu dəstəkləmir (HTTPS lazımdır).');
             }
-            localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            localVoiceStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              video: false
+            });
             isInVoiceChannel = true;
             isMicMuted = false;
             if (statusEl) statusEl.textContent = '🎙️ Səsli danışığa qoşuldun (Canlı)';
@@ -5394,7 +5492,10 @@
 
 
           } catch (e) {
-            showToast('Mikrofon icazəsi verilmədi veya xəta baş verdi.');
+            const en = (e && e.name) || '';
+            showToast(en === 'NotAllowedError' ? 'Mikrofon icazəsi verilmədi. Ayarlardan mikrofona icazə verin.'
+              : en === 'NotFoundError' ? 'Mikrofon tapılmadı.'
+              : 'Mikrofon xətası: ' + (en || (e && e.message) || ''));
             isInVoiceChannel = false;
             if (localVoiceStream) {
               localVoiceStream.getTracks().forEach(t => t.stop());
@@ -5431,8 +5532,9 @@
         isInVoiceChannel = false;
         isMicMuted = false;
         if (voiceSignalUnsub) { voiceSignalUnsub(); voiceSignalUnsub = null; }
-        Object.values(voicePeerConnections).forEach(pc => { try { pc.close(); } catch (e) {} });
+        Object.keys(voicePeerConnections).forEach(code => closeVoicePeer(code));
         voicePeerConnections = {};
+        Object.keys(voicePendingIce).forEach(k => delete voicePendingIce[k]);
         if (localVoiceStream) {
           localVoiceStream.getTracks().forEach(t => t.stop());
           localVoiceStream = null;
@@ -5454,6 +5556,7 @@
       };
 
       window.bdToggleTableVoiceCall = function() {
+        unlockVoiceAudio();
         const targetRoomId = state.roomCode ? ('table_' + state.roomCode) : 'baki_cayxana_umumi';
         const targetRoomName = state.roomCode ? (`Masa #${state.roomCode} Səsi`) : 'Bakı Çayxanası (Ümumi)';
         enterDedicatedChatRoom(targetRoomId, targetRoomName);
