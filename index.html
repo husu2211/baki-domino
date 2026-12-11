@@ -6939,5 +6939,460 @@
   })();
   </script>
 
+
+  <!-- =========================================================================
+       SƏSLİ SÖHBƏT TAM DÜZƏLİŞİ (TURN SERVER + ŞƏXSİ ÇAT SƏS PANELİ + AUDIO UNLOCK)
+       ========================================================================= -->
+  <script>
+  (function() {
+    // 1. Mobil brauzerlərdə (iOS Safari / Android Chrome) səsin bloklanmaması üçün Audio kilidini aç
+    function unlockMobileAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!window._bdGlobalAudioCtx) window._bdGlobalAudioCtx = new AudioCtx();
+          if (window._bdGlobalAudioCtx.state === 'suspended') {
+            window._bdGlobalAudioCtx.resume();
+          }
+        }
+        document.querySelectorAll('audio').forEach(a => {
+          a.muted = false;
+          a.volume = 1.0;
+          if (a.srcObject && a.paused) a.play().catch(() => {});
+        });
+      } catch (e) {}
+    }
+    ['touchstart', 'click'].forEach(evt => {
+      document.addEventListener(evt, unlockMobileAudio, { passive: true });
+    });
+
+    // 2. STUN + TURN Server konfiqurasiyası (Mobil şəbəkə və fərqli Wi-Fi-lar üçün mütləqdir)
+    const ICE_SERVERS_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        {
+          urls: 'turn:openrelay.metered.ca:80',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        },
+        {
+          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+          username: 'openrelayproject',
+          credential: 'openrelayproject'
+        }
+      ],
+      iceCandidatePoolSize: 10
+    };
+
+    const voiceEngine = {
+      activeChannel: null,
+      mode: null, // 'dm' | 'table' | 'chatroom'
+      localStream: null,
+      pcs: {},
+      unsubs: [],
+      iceQueues: {},
+      addedCands: {}
+    };
+
+    function getFbApi() {
+      return (window.state && window.state.fb && window.state.fb.db) ? window.state.fb : null;
+    }
+
+    function getMeInfo() {
+      const st = window.state;
+      const u = (st && st.user) ? st.user : JSON.parse(localStorage.getItem('bd_user_session') || 'null');
+      return u || { uid: 'guest_' + Date.now(), name: 'Oyunçu', friendCode: 'G8KARW' };
+    }
+
+    function getSafePeerId() {
+      const me = getMeInfo();
+      return String(me.friendCode || me.uid || 'guest').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    }
+
+    function updateAllVoiceButtons() {
+      // Şəxsi Çat (modal-friend-chat) düyməsi
+      const dmBtn = document.getElementById('btn-dm-voice-call');
+      const dmBar = document.getElementById('dm-voice-bar');
+      const dmStatus = document.getElementById('dm-voice-status');
+      const isDm = voiceEngine.mode === 'dm';
+      if (dmBtn && dmBar && dmStatus) {
+        dmBtn.textContent = isDm ? '🔇 Zəngi Bitir' : '📞 Səsli Zəng Et';
+        dmBtn.className = isDm ? 'btn btn-danger btn-sm' : 'btn btn-emerald btn-sm';
+        dmBar.classList.toggle('active-call', isDm);
+        dmStatus.textContent = isDm ? 'Canlı səs aktivdir — Qarşı tərəf eşidir' : 'Dostunla canlı səsli danışıq';
+      }
+
+      // Oyun Masası HUD düyməsi
+      const hudBtn = document.getElementById('btn-table-voice');
+      const modBtn = document.getElementById('btn-modal-table-voice');
+      const tblBar = document.getElementById('table-voice-bar');
+      const tblSt = document.getElementById('table-voice-status');
+      const isTbl = voiceEngine.mode === 'table';
+      if (hudBtn) {
+        hudBtn.textContent = isTbl ? '🔊 Səs Açıq' : '🎙️ Səs';
+        hudBtn.className = isTbl ? 'btn btn-emerald btn-sm' : 'btn btn-dark btn-sm';
+      }
+      if (modBtn && tblBar && tblSt) {
+        modBtn.textContent = isTbl ? '🔇 Səsi Kəs' : '🎙️ Səsi Aç';
+        modBtn.className = isTbl ? 'btn btn-danger btn-sm' : 'btn btn-emerald btn-sm';
+        tblBar.classList.toggle('active-call', isTbl);
+        tblSt.textContent = isTbl ? 'Masa səsi aktivdir (Hər iki tərəf eşidir)' : 'Masa səsli kanalı (Mikrofon)';
+      }
+
+      // Söhbət Otağı düyməsi
+      const crBtn = document.getElementById('btn-cr-voice-toggle');
+      const crSt = document.getElementById('cr-voice-status-text');
+      const crSub = document.getElementById('cr-voice-sub-text');
+      const isCr = voiceEngine.mode === 'chatroom';
+      if (crBtn) {
+        crBtn.textContent = isCr ? '🔇 Səsi Kəs' : '🎙️ Səsi Aç';
+        crBtn.className = isCr ? 'btn btn-danger btn-sm' : 'btn btn-emerald btn-sm';
+        if (crSt) crSt.textContent = isCr ? 'Canlı Səsli Danışıq Aktivdir' : 'Canlı Səsli Danışıq (Mikrofon)';
+        if (crSub) crSub.textContent = isCr ? 'Otaqdakı hər kəs səni eşidir' : 'Qoşulmaq üçün mikrofonu aç';
+      }
+    }
+
+    async function stopAllVoiceChannels() {
+      if (voiceEngine.localStream) {
+        voiceEngine.localStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        voiceEngine.localStream = null;
+      }
+      Object.values(voiceEngine.pcs).forEach(pc => { try { pc.close(); } catch (e) {} });
+      voiceEngine.pcs = {};
+      voiceEngine.iceQueues = {};
+      voiceEngine.addedCands = {};
+
+      voiceEngine.unsubs.forEach(u => { try { u(); } catch (e) {} });
+      voiceEngine.unsubs = [];
+
+      document.querySelectorAll('audio[id^="v2-remote-audio-"]').forEach(el => el.remove());
+
+      const fb = getFbApi();
+      const myPeerId = getSafePeerId();
+      if (fb && voiceEngine.activeChannel) {
+        try {
+          await fb.deleteDoc(fb.doc(fb.db, 'domino_voice_rooms', `${voiceEngine.activeChannel}_${myPeerId}`));
+        } catch (e) {}
+      }
+
+      voiceEngine.activeChannel = null;
+      voiceEngine.mode = null;
+      updateAllVoiceButtons();
+    }
+
+    async function startMeshVoice(mode, channelId) {
+      unlockMobileAudio();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        window.showToast?.('⚠️ Bu brauzerdə mikrofon dəstəklənmir (HTTPS və ya Chrome/Safari lazımdır).');
+        return false;
+      }
+
+      const fb = getFbApi();
+      if (!fb) {
+        window.showToast?.('⚠️ Server bağlantısı qurulmayıb, interneti yoxlayın.');
+        return false;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
+
+        voiceEngine.localStream = stream;
+        voiceEngine.mode = mode;
+        voiceEngine.activeChannel = channelId;
+        updateAllVoiceButtons();
+
+        const me = getMeInfo();
+        const myPeerId = getSafePeerId();
+        const presenceId = `${channelId}_${myPeerId}`;
+
+        await fb.setDoc(fb.doc(fb.db, 'domino_voice_rooms', presenceId), {
+          channelId,
+          peerId: myPeerId,
+          name: me.name || 'Oyunçu',
+          joinedAt: Date.now()
+        });
+
+        const q = fb.query(
+          fb.collection(fb.db, 'domino_voice_rooms'),
+          fb.where('channelId', '==', channelId)
+        );
+
+        const unsubPeers = fb.onSnapshot(q, (snap) => {
+          const activePeers = new Set();
+          snap.forEach(d => {
+            const p = d.data();
+            if (!p || !p.peerId || p.peerId === myPeerId) return;
+            if (Date.now() - (p.joinedAt || 0) > 7200000) return;
+            activePeers.add(p.peerId);
+            if (!voiceEngine.pcs[p.peerId]) {
+              connectPeerWebRTC(fb, channelId, myPeerId, p.peerId, stream);
+            }
+          });
+
+          Object.keys(voiceEngine.pcs).forEach(pid => {
+            if (!activePeers.has(pid)) {
+              try { voiceEngine.pcs[pid].close(); } catch (e) {}
+              delete voiceEngine.pcs[pid];
+              document.getElementById('v2-remote-audio-' + pid)?.remove();
+            }
+          });
+        });
+
+        voiceEngine.unsubs.push(unsubPeers);
+        return true;
+      } catch (err) {
+        window.showToast?.('❌ Mikrofon icazəsi verilmədi! Brauzer ayarlarından mikrofona icazə verin.');
+        return false;
+      }
+    }
+
+    async function connectPeerWebRTC(fb, channelId, myPeerId, remotePeerId, localStream) {
+      const pairKey = [myPeerId, remotePeerId].sort().join('__');
+      const sigDocId = `v2_${channelId}__${pairKey}`;
+      const sigRef = fb.doc(fb.db, 'domino_voice_signals', sigDocId);
+      const iAmCaller = myPeerId < remotePeerId;
+
+      const pc = new RTCPeerConnection(ICE_SERVERS_CONFIG);
+      voiceEngine.pcs[remotePeerId] = pc;
+      voiceEngine.iceQueues[remotePeerId] = [];
+      voiceEngine.addedCands[remotePeerId] = new Set();
+
+      localStream.getTracks().forEach(track => {
+        track.enabled = true;
+        pc.addTrack(track, localStream);
+      });
+
+      pc.ontrack = (event) => {
+        const audioId = 'v2-remote-audio-' + remotePeerId;
+        let audioEl = document.getElementById(audioId);
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.id = audioId;
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          audioEl.muted = false;
+          audioEl.volume = 1.0;
+          audioEl.style.display = 'none';
+          document.body.appendChild(audioEl);
+        }
+        const remoteStream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
+        audioEl.srcObject = remoteStream;
+        audioEl.play().then(() => {
+          window.showToast?.('🔊 Qarşı tərəfin səsi qoşuldu!');
+        }).catch(() => {
+          window.showToast?.('🔊 Səsi eşitmək üçün ekrana bir dəfə toxunun.');
+        });
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'failed') {
+          pc.restartIce?.();
+        }
+      };
+
+      const myCandCol = fb.collection(fb.db, 'domino_voice_signals', sigDocId, iAmCaller ? 'caller_cands' : 'callee_cands');
+      const theirCandCol = fb.collection(fb.db, 'domino_voice_signals', sigDocId, iAmCaller ? 'callee_cands' : 'caller_cands');
+
+      pc.onicecandidate = async (ev) => {
+        if (!ev.candidate) return;
+        try {
+          const cid = Date.now() + '_' + Math.floor(Math.random() * 100000);
+          await fb.setDoc(fb.doc(myCandCol, cid), ev.candidate.toJSON());
+        } catch (e) {}
+      };
+
+      const unsubCands = fb.onSnapshot(theirCandCol, (snap) => {
+        snap.docChanges().forEach(async (change) => {
+          if (change.type !== 'added') return;
+          const cData = change.doc.data();
+          const key = JSON.stringify(cData);
+          if (voiceEngine.addedCands[remotePeerId]?.has(key)) return;
+          if (pc.remoteDescription && pc.remoteDescription.type) {
+            voiceEngine.addedCands[remotePeerId]?.add(key);
+            try { await pc.addIceCandidate(new RTCIceCandidate(cData)); } catch (e) {}
+          } else {
+            voiceEngine.iceQueues[remotePeerId]?.push(cData);
+          }
+        });
+      });
+      voiceEngine.unsubs.push(unsubCands);
+
+      async function flushIceQueue() {
+        const q = voiceEngine.iceQueues[remotePeerId] || [];
+        while (q.length > 0) {
+          const c = q.shift();
+          const key = JSON.stringify(c);
+          if (!voiceEngine.addedCands[remotePeerId]?.has(key)) {
+            voiceEngine.addedCands[remotePeerId]?.add(key);
+            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+          }
+        }
+      }
+
+      if (iAmCaller) {
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        await fb.setDoc(sigRef, {
+          offer: { type: offer.type, sdp: offer.sdp },
+          caller: myPeerId,
+          answer: null,
+          updatedAt: Date.now()
+        });
+
+        const unsubSig = fb.onSnapshot(sigRef, async (s) => {
+          if (!s.exists()) return;
+          const d = s.data();
+          if (!pc.currentRemoteDescription && d.answer && d.answer.sdp) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+              await flushIceQueue();
+            } catch (e) {}
+          }
+        });
+        voiceEngine.unsubs.push(unsubSig);
+      } else {
+        const unsubSig = fb.onSnapshot(sigRef, async (s) => {
+          if (!s.exists()) return;
+          const d = s.data();
+          if (!pc.currentRemoteDescription && d.offer && d.offer.sdp) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              await fb.setDoc(sigRef, {
+                answer: { type: answer.type, sdp: answer.sdp },
+                updatedAt: Date.now()
+              }, { merge: true });
+              await flushIceQueue();
+            } catch (e) {}
+          }
+        });
+        voiceEngine.unsubs.push(unsubSig);
+      }
+    }
+
+    // 3. Dostla Şəxsi Çat pəncərəsinə (modal-friend-chat) birbaşa Səsli Zəng paneli yerləşdir
+    function injectDmVoicePanel() {
+      const dmThread = document.getElementById('dm-messages-thread');
+      if (dmThread && !document.getElementById('dm-voice-bar')) {
+        const bar = document.createElement('div');
+        bar.id = 'dm-voice-bar';
+        bar.className = 'voice-bar';
+        bar.innerHTML = `
+          <div>
+            <span class="voice-pulse"></span>
+            <b id="dm-voice-status">Dostunla canlı səsli danışıq</b>
+          </div>
+          <button type="button" class="btn btn-emerald btn-sm" id="btn-dm-voice-call" onclick="bdToggleDmVoiceCall()">📞 Səsli Zəng Et</button>
+        `;
+        dmThread.parentNode.insertBefore(bar, dmThread);
+      }
+    }
+
+    window.bdToggleDmVoiceCall = async function() {
+      if (voiceEngine.mode === 'dm') {
+        await stopAllVoiceChannels();
+        window.showToast?.('🔇 Səsli zəng bitirildi.');
+        return;
+      }
+      if (voiceEngine.mode) await stopAllVoiceChannels();
+
+      const partner = window.state && window.state.activeChatPartner;
+      if (!partner || !partner.code) {
+        return window.showToast?.('Əvvəlcə dost seçin.');
+      }
+      const myCode = getSafePeerId();
+      const partnerCode = String(partner.code).toUpperCase();
+      const pairChannel = 'dm_' + [myCode, partnerCode].sort().join('_');
+
+      const ok = await startMeshVoice('dm', pairChannel);
+      if (ok && typeof window.sendDirectMessage === 'function') {
+        window.sendDirectMessage('📞 Səsli zəng başlatdım — danışmaq üçün "📞 Səsli Zəng Et" düyməsinə bas!');
+      }
+    };
+
+    // 4. Oyun Masası Səs Düyməsini (bdToggleTableVoiceCall) yeni mühərrikə bağla
+    window.bdToggleTableVoiceCall = async function() {
+      if (voiceEngine.mode === 'table') {
+        await stopAllVoiceChannels();
+        window.showToast?.('🔇 Masa səsli söhbəti bağlandı.');
+        return;
+      }
+      if (voiceEngine.mode) await stopAllVoiceChannels();
+
+      const activeCode = (window.state && window.state.roomCode)
+        ? window.state.roomCode
+        : (window._bdGetActiveRoomCode ? window._bdGetActiveRoomCode() : '');
+
+      if (!activeCode || (window.state && window.state.isBotGame)) {
+        window.showToast?.('ℹ️ Bot oyununda səsli söhbət yoxdur. Canlı oyunçularla masada səs aktiv olur.');
+        return;
+      }
+
+      const ok = await startMeshVoice('table', 'tbl_' + activeCode);
+      if (ok) {
+        window.showToast?.('🎙️ Masa mikrofonu açıldı! Rəqib də "🎙️ Səs" düyməsinə basanda səsiniz eşidiləcək.');
+      }
+    };
+
+    // 5. Söhbət Otaqları Səs Düyməsini (toggleChatRoomVoice) yeni mühərrikə bağla
+    window.toggleChatRoomVoice = async function() {
+      if (voiceEngine.mode === 'chatroom') {
+        await stopAllVoiceChannels();
+        window.showToast?.('🔇 Səsli danışıq dayandırıldı.');
+        return;
+      }
+      if (voiceEngine.mode) await stopAllVoiceChannels();
+
+      const subTxt = document.getElementById('active-cr-subtitle')?.textContent || '';
+      const m = subTxt.match(/#(CH-\d+)/);
+      const roomCode = m ? m[1] : '';
+      if (!roomCode) {
+        return window.showToast?.('Otaq kodu tapılmadı.');
+      }
+
+      const ok = await startMeshVoice('chatroom', 'cr_' + roomCode);
+      if (ok) {
+        window.showToast?.('🎙️ Mikrofon açıldı! Otaqdakılar səni eşidir.');
+      }
+    };
+
+    // Çıxış zamanı səsi avtomatik bağla
+    const _prevCloseDirectChat = window.closeDirectChat;
+    window.closeDirectChat = function() {
+      if (voiceEngine.mode === 'dm') stopAllVoiceChannels();
+      if (typeof _prevCloseDirectChat === 'function') _prevCloseDirectChat();
+    };
+
+    const _prevExitGame = window.exitGame;
+    window.exitGame = function() {
+      if (voiceEngine.mode === 'table') stopAllVoiceChannels();
+      if (typeof _prevExitGame === 'function') _prevExitGame();
+    };
+
+    const _prevLeaveChatRoom = window.leaveActiveChatRoom;
+    window.leaveActiveChatRoom = async function() {
+      if (voiceEngine.mode === 'chatroom') await stopAllVoiceChannels();
+      if (typeof _prevLeaveChatRoom === 'function') await _prevLeaveChatRoom();
+    };
+
+    injectDmVoicePanel();
+  })();
+  </script>
+
 </body>
 </html>
