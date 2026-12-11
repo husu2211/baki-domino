@@ -1108,7 +1108,76 @@
       display: inline-block;
       margin: 2px;
     }
+
+    /* CIRCULAR VOICE TABLE (max 10 seats) */
+    .voice-table-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+      height: 220px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .voice-table-center {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #1d4ed8, #0b1938 70%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.35), inset 0 0 12px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      z-index: 2;
+    }
+    .voice-seat {
+      position: absolute;
+      width: 58px;
+      text-align: center;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+    .voice-seat-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #163066;
+      border: 2px solid #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin: 0 auto 2px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    }
+    .voice-seat.muted .voice-seat-avatar {
+      border-color: #ef4444;
+      opacity: 0.75;
+    }
+    .voice-seat.me .voice-seat-avatar {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(234, 179, 8, 0.6);
+    }
+    .voice-seat-name {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 58px;
+    }
+    .voice-seat-empty .voice-seat-avatar {
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.45);
+      background: rgba(4, 11, 26, 0.4);
+      color: #64748b;
+    }
   </style>
+
 </head>
 <body>
 
@@ -4673,11 +4742,15 @@
                 <button type="button" class="btn btn-dark btn-sm" id="dcr-btn-mute" onclick="toggleDedicatedRoomMute()" style="display:none;">🎤 Mikrofon: Açıq</button>
               </div>
 
-              <div id="dcr-speakers-bar" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:11.5px;"></div>
+              <div class="voice-table-wrap" id="dcr-voice-table">
+                <div class="voice-table-center">🫖</div>
+              </div>
+              <div id="dcr-speakers-count" style="text-align:center; font-size:11px; color:var(--text-muted); margin-bottom:8px;">0 / 10 nəfər</div>
 
-              <div class="dm-thread" id="dcr-messages-thread" style="height:240px;">
+              <div class="dm-thread" id="dcr-messages-thread" style="height:180px;">
                 <div style="text-align:center; color:var(--text-muted); font-size:12px; margin:auto;">Söhbətə xoş gəlmisən!</div>
               </div>
+
 
               <div style="display:flex; gap:8px;">
                 <input type="text" id="dcr-chat-input" class="input-field" placeholder="Otağa mesaj yaz..." onkeydown="if(event.key==='Enter') sendDedicatedRoomMessage()">
@@ -4713,36 +4786,78 @@
         const box = document.getElementById('chat-rooms-hub-list');
         if (!box) return;
 
+        // Yalnız 1 ümumi otaq + istifadəçilərin yaratdığı otaqlar
         const defaultRooms = [
-          { id: 'baki_cayxana_1', name: '☕ Bakı Çayxanası #1', ownerName: 'Ümumi Masa', speakers: [], isDefault: true },
-          { id: 'baki_cayxana_2', name: '🎙️ Dostlar Səsli Otağı #2', ownerName: 'Ümumi Masa', speakers: [], isDefault: true }
+          { id: 'baki_cayxana_umumi', name: '☕ Bakı Çayxanası (Ümumi)', ownerName: 'Ümumi Masa', speakers: [], isDefault: true, maxPlayers: 10 }
         ];
 
+        const myCode = (state.user?.friendCode || '').toUpperCase();
+        const now = Date.now();
         const mergedById = new Map();
         defaultRooms.forEach(dr => mergedById.set(dr.id, dr));
+
         (chatRoomsList || []).forEach(cr => {
-          if (cr && cr.id) mergedById.set(cr.id, { ...mergedById.get(cr.id), ...cr });
+          if (!cr || !cr.id) return;
+          // Skip auto-created junk: empty rooms older than 30 min that are not default and not mine
+          const spkCount = Array.isArray(cr.speakers) ? cr.speakers.length : 0;
+          const updated = cr.updatedAt || cr.createdAt || 0;
+          const isMine = String(cr.ownerCode || '').toUpperCase() === myCode;
+          const isDefault = cr.isDefault || cr.id === 'baki_cayxana_umumi' || cr.id === 'baki_cayxana_1' || cr.id === 'baki_cayxana_2';
+          if (!isDefault && !isMine && spkCount === 0 && (now - updated > 30 * 60 * 1000)) {
+            return; // hide old empty rooms
+          }
+          mergedById.set(cr.id, { ...mergedById.get(cr.id), ...cr, isDefault: isDefault || mergedById.get(cr.id)?.isDefault });
         });
 
-        const allRooms = Array.from(mergedById.values());
+        // Prefer the new unified default name
+        if (mergedById.has('baki_cayxana_1') && !mergedById.has('baki_cayxana_umumi')) {
+          const old = mergedById.get('baki_cayxana_1');
+          mergedById.set('baki_cayxana_umumi', { ...old, id: 'baki_cayxana_umumi', name: '☕ Bakı Çayxanası (Ümumi)', isDefault: true });
+          mergedById.delete('baki_cayxana_1');
+        }
+        if (mergedById.has('baki_cayxana_2')) mergedById.delete('baki_cayxana_2');
+
+        const allRooms = Array.from(mergedById.values()).sort((a, b) => {
+          if (a.isDefault) return -1;
+          if (b.isDefault) return 1;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
         const badge = document.getElementById('chat-rooms-live-badge');
         if (badge) badge.textContent = `${allRooms.length} otaq`;
 
         box.innerHTML = allRooms.map(r => {
           const spkList = Array.isArray(r.speakers) ? r.speakers : [];
           const spkNames = spkList.map(s => String(s.name || '').replace(/</g, '&lt;')).filter(Boolean);
-          const spkSummary = spkNames.length > 0 ? ` • Səsdə: ${spkNames.join(', ')}` : '';
+          const spkSummary = spkNames.length > 0 ? ` • Səsdə: ${spkNames.slice(0, 3).join(', ')}${spkNames.length > 3 ? '...' : ''}` : '';
+          const isMine = String(r.ownerCode || '').toUpperCase() === myCode;
+          const canDelete = isMine && !r.isDefault && spkList.length === 0;
           return `
             <div class="room-row" style="${!r.isDefault ? 'border-color:rgba(234,179,8,0.55); background:rgba(234,179,8,0.07);' : ''}">
               <div style="min-width:0; flex:1;">
                 <div style="font-weight:800; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">💬 ${String(r.name || 'Söhbət Otağı').replace(/</g, '&lt;')}</div>
-                <div style="font-size:11px; color:var(--text-muted);">Yaradan: ${String(r.ownerName || 'Oyunçu').replace(/</g, '&lt;')} • 🎙️ ${spkList.length} nəfər${spkSummary}</div>
+                <div style="font-size:11px; color:var(--text-muted);">Yaradan: ${String(r.ownerName || 'Oyunçu').replace(/</g, '&lt;')} • 🎙️ ${spkList.length}/10 nəfər${spkSummary}</div>
               </div>
-              <button type="button" class="btn btn-gold btn-sm" onclick="enterDedicatedChatRoom('${r.id}', '${String(r.name || 'Söhbət Otağı').replace(/'/g, '')}')">Daxil ol</button>
+              <div style="display:flex; gap:5px;">
+                ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteMyChatRoom('${r.id}')">Sil</button>` : ''}
+                <button type="button" class="btn btn-gold btn-sm" onclick="enterDedicatedChatRoom('${r.id}', '${String(r.name || 'Söhbət Otağı').replace(/'/g, '')}')">Daxil ol</button>
+              </div>
             </div>
           `;
         }).join('');
       }
+
+      window.deleteMyChatRoom = async function(roomId) {
+        if (!state.fb || !state.fb.db || !roomId) return;
+        try {
+          await state.fb.deleteDoc(state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId));
+          showToast('Otaq silindi');
+          renderChatRoomsHubList();
+        } catch (e) {
+          showToast('Silinmədi. Yenidən cəhd edin.');
+        }
+      };
+
 
       window.openChatRoomsHub = function() {
         ensureChatRoomsModalsExist();
@@ -4764,9 +4879,12 @@
               ownerCode: state.user.friendCode.toUpperCase(),
               ownerName: state.user.name,
               speakers: [],
+              isDefault: false,
+              maxPlayers: 10,
               createdAt: Date.now(),
               updatedAt: Date.now()
             });
+
           } catch (e) {}
         }
         await enterDedicatedChatRoom(roomId, rName);
@@ -4783,11 +4901,14 @@
             const rRef = state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId);
             const rSnap = await state.fb.getDoc(rRef);
             if (!rSnap.exists()) {
+              const isPublicDefault = roomId === 'baki_cayxana_umumi' || roomId === 'baki_cayxana_1';
               await state.fb.setDoc(rRef, {
-                name: roomName || 'Söhbət Otağı',
-                ownerCode: state.user.friendCode.toUpperCase(),
-                ownerName: state.user.name,
+                name: roomName || (isPublicDefault ? '☕ Bakı Çayxanası (Ümumi)' : 'Söhbət Otağı'),
+                ownerCode: isPublicDefault ? 'SYSTEM' : state.user.friendCode.toUpperCase(),
+                ownerName: isPublicDefault ? 'Ümumi Masa' : state.user.name,
                 speakers: [],
+                isDefault: isPublicDefault,
+                maxPlayers: 10,
                 createdAt: Date.now(),
                 updatedAt: Date.now()
               }, { merge: true });
@@ -4796,6 +4917,7 @@
             }
           } catch (e) {}
         }
+
 
         document.getElementById('dcr-title').textContent = '💬 ' + (activeChatRoomData.name || roomName || 'Söhbət Otağı');
         openModal('modal-dedicated-chat-room');
@@ -4809,14 +4931,29 @@
           try {
             activeChatRoomUnsub = state.fb.onSnapshot(
               state.fb.doc(state.fb.db, 'domino_chat_rooms', roomId),
-              (snap) => {
+              async (snap) => {
                 if (!snap.exists()) return;
                 const d = snap.data();
                 activeChatRoomData = { id: roomId, ...d };
                 document.getElementById('dcr-title').textContent = '💬 ' + (d.name || roomName || 'Söhbət Otağı');
                 renderDedicatedRoomSpeakers(d.speakers || []);
+
+                // If already in voice, connect to any new speakers (mesh)
+                if (isInVoiceChannel && localVoiceStream) {
+                  const myCode = (state.user?.friendCode || '').toUpperCase();
+                  const list = Array.isArray(d.speakers) ? d.speakers : [];
+                  for (const sp of list) {
+                    const pCode = String(sp.code || '').toUpperCase();
+                    if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
+                      try {
+                        await createPeerConnectionForPeer(pCode, true);
+                      } catch (e) {}
+                    }
+                  }
+                }
               }
             );
+
 
             const mQ = state.fb.query(
               state.fb.collection(state.fb.db, 'domino_chat_room_messages'),
@@ -4834,19 +4971,60 @@
       };
 
       function renderDedicatedRoomSpeakers(speakers) {
-        const bar = document.getElementById('dcr-speakers-bar');
-        if (!bar) return;
+        const table = document.getElementById('dcr-voice-table');
+        const countEl = document.getElementById('dcr-speakers-count');
+        if (!table) return;
         const list = Array.isArray(speakers) ? speakers : [];
-        if (!list.length) {
-          bar.innerHTML = `<span style="color:var(--text-muted);">Səsli kanalda hələ kimsə yoxdur.</span>`;
-          return;
+        const maxSeats = 10;
+        const myCode = (state.user?.friendCode || '').toUpperCase();
+
+        // keep center
+        let center = table.querySelector('.voice-table-center');
+        if (!center) {
+          center = document.createElement('div');
+          center.className = 'voice-table-center';
+          center.textContent = '🫖';
+          table.appendChild(center);
         }
-        bar.innerHTML = list.map(s => `
-          <span style="background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); color:#a7f3d0; padding:3px 9px; border-radius:999px; font-weight:700;">
-            ${s.muted ? '🔇' : '🎙️'} ${String(s.name || 'İştirakçı').replace(/</g, '&lt;')}
-          </span>
-        `).join('');
+        // remove old seats
+        table.querySelectorAll('.voice-seat').forEach(e => e.remove());
+
+        const seatsToShow = Math.max(list.length, Math.min(6, maxSeats)); // show at least some empty for round look
+        const totalSlots = Math.min(Math.max(list.length, 4), maxSeats);
+        const radius = 88; // px from center
+
+        for (let i = 0; i < totalSlots; i++) {
+          const angle = (i / totalSlots) * Math.PI * 2 - Math.PI / 2; // start top
+          const x = 50 + (Math.cos(angle) * radius / 3.2); // % approx
+          const y = 50 + (Math.sin(angle) * radius / 2.2);
+          const seat = document.createElement('div');
+          seat.className = 'voice-seat';
+          seat.style.left = x + '%';
+          seat.style.top = y + '%';
+
+          if (i < list.length) {
+            const s = list[i];
+            const code = String(s.code || '').toUpperCase();
+            const isMe = code === myCode;
+            if (s.muted) seat.classList.add('muted');
+            if (isMe) seat.classList.add('me');
+            seat.innerHTML = `
+              <div class="voice-seat-avatar">${s.muted ? '🔇' : (isMe ? '🟢' : '🎙️')}</div>
+              <div class="voice-seat-name">${String(s.name || 'Oyunçu').replace(/</g, '&lt;')}</div>
+            `;
+          } else {
+            seat.classList.add('voice-seat-empty');
+            seat.innerHTML = `
+              <div class="voice-seat-avatar">+</div>
+              <div class="voice-seat-name" style="color:#64748b;">Boş</div>
+            `;
+          }
+          table.appendChild(seat);
+        }
+
+        if (countEl) countEl.textContent = `${list.length} / ${maxSeats} nəfər`;
       }
+
 
       function renderDedicatedRoomMessages(msgs) {
         const thread = document.getElementById('dcr-messages-thread');
@@ -4900,7 +5078,7 @@
       };
 
       async function updateSpeakerPresenceInRoom(joined, muted = false) {
-        if (!activeChatRoomId || !state.fb || !state.fb.db) return;
+        if (!activeChatRoomId || !state.fb || !state.fb.db) return false;
         const myCode = state.user.friendCode.toUpperCase();
         try {
           const rRef = state.fb.doc(state.fb.db, 'domino_chat_rooms', activeChatRoomId);
@@ -4908,11 +5086,19 @@
           let speakers = snap.exists() && Array.isArray(snap.data().speakers) ? snap.data().speakers : [];
           speakers = speakers.filter(s => String(s.code).toUpperCase() !== myCode);
           if (joined) {
+            if (speakers.length >= 10) {
+              showToast('Bu otaq doludur (maksimum 10 nəfər)! Başqa otaq seçin.');
+              return false;
+            }
             speakers.push({ code: myCode, name: state.user.name, muted: Boolean(muted) });
           }
           await state.fb.setDoc(rRef, { speakers, updatedAt: Date.now() }, { merge: true });
-        } catch (e) {}
+          return true;
+        } catch (e) {
+          return false;
+        }
       }
+
 
       const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 
@@ -4935,10 +5121,20 @@
             aud.id = 'remote-aud-' + peerCode;
             aud.autoplay = true;
             aud.playsInline = true;
+            aud.setAttribute('playsinline', 'true');
             sink.appendChild(aud);
           }
           aud.srcObject = ev.streams[0];
+          // Force play (autoplay policies)
+          const tryPlay = () => {
+            const p = aud.play();
+            if (p && typeof p.then === 'function') p.catch(() => {});
+          };
+          tryPlay();
+          // retry once after short delay
+          setTimeout(tryPlay, 300);
         };
+
 
         pc.onicecandidate = async (ev) => {
           if (!ev.candidate || !activeChatRoomId || !state.fb || !state.fb.db) return;
@@ -5047,24 +5243,51 @@
               btnMute.style.display = 'inline-flex';
               btnMute.textContent = '🎤 Mikrofon: Açıq';
             }
-            await updateSpeakerPresenceInRoom(true, false);
+            const ok = await updateSpeakerPresenceInRoom(true, false);
+            if (!ok) {
+              // room full — release mic
+              if (localVoiceStream) {
+                localVoiceStream.getTracks().forEach(t => t.stop());
+                localVoiceStream = null;
+              }
+              isInVoiceChannel = false;
+              return;
+            }
             startVoiceSignalingListener();
 
+            // Connect to everyone already in the room (mesh: joiner initiates)
             const myCode = state.user.friendCode.toUpperCase();
             const existingSpeakers = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
             for (const sp of existingSpeakers) {
               const pCode = String(sp.code || '').toUpperCase();
-              if (pCode && pCode !== myCode) {
+              if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
                 await createPeerConnectionForPeer(pCode, true);
               }
             }
+            // also re-check after short delay (speakers list may update)
+            setTimeout(async () => {
+              if (!isInVoiceChannel) return;
+              const latest = Array.isArray(activeChatRoomData?.speakers) ? activeChatRoomData.speakers : [];
+              for (const sp of latest) {
+                const pCode = String(sp.code || '').toUpperCase();
+                if (pCode && pCode !== myCode && !voicePeerConnections[pCode]) {
+                  await createPeerConnectionForPeer(pCode, true);
+                }
+              }
+            }, 800);
             showToast('🎙️ Səsli söhbət aktivdir!');
           } catch (e) {
             showToast('Mikrofon icazəsi verilmədi veya xəta baş verdi.');
+            isInVoiceChannel = false;
+            if (localVoiceStream) {
+              localVoiceStream.getTracks().forEach(t => t.stop());
+              localVoiceStream = null;
+            }
           }
         } else {
           stopVoiceChannelCleanup();
           await updateSpeakerPresenceInRoom(false, false);
+
           if (statusEl) statusEl.textContent = 'Səsli rabitə bağlıdır';
           if (btnVoice) {
             btnVoice.textContent = '🎙️ Səsli Danışığa Qoşul';
@@ -5114,8 +5337,8 @@
       };
 
       window.bdToggleTableVoiceCall = function() {
-        const targetRoomId = state.roomCode ? ('table_' + state.roomCode) : 'baki_cayxana_1';
-        const targetRoomName = state.roomCode ? (`Masa #${state.roomCode} Səsi`) : 'Bakı Çayxanası #1';
+        const targetRoomId = state.roomCode ? ('table_' + state.roomCode) : 'baki_cayxana_umumi';
+        const targetRoomName = state.roomCode ? (`Masa #${state.roomCode} Səsi`) : 'Bakı Çayxanası (Ümumi)';
         enterDedicatedChatRoom(targetRoomId, targetRoomName);
         setTimeout(() => {
           if (!isInVoiceChannel && typeof window.toggleDedicatedRoomVoice === 'function') {
@@ -5123,6 +5346,7 @@
           }
         }, 250);
       };
+
 
       const _origEnterAppHook = enterApp;
       enterApp = function() {
