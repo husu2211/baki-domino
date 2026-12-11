@@ -613,13 +613,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
-      padding: 32px 10px 10px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 36px 8px 10px;
     }
     .board-chain {
-      display: inline-flex;
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 3px;
+      max-width: 100%;
       transform-origin: center center;
       transition: transform 0.22s ease;
     }
@@ -2387,8 +2391,25 @@
         el.classList.add('selected');
       };
 
+      function getTabSessionUid() {
+        if (!window._bdTabSessionUid) {
+          const baseUid = (state.user && state.user.uid && state.user.uid !== 'guest') ? state.user.uid : 'u';
+          window._bdTabSessionUid = baseUid + '_' + Math.random().toString(36).slice(2, 8);
+        }
+        return window._bdTabSessionUid;
+      }
+
       window.quickRandomMatch = async function() {
-        const open = state.liveRooms.find(r => (!r.password || !r.password.trim()) && (r.players||[]).length < r.maxPlayers);
+        const mySessUid = getTabSessionUid();
+        const freshCutoff = Date.now() - 900000;
+        const open = (state.liveRooms || []).find(r =>
+          (!r.password || !r.password.trim()) &&
+          (r.createdAt || 0) > freshCutoff &&
+          Number(r.maxPlayers || 2) === Number(state.playersCount || 2) &&
+          (r.mode || 'classic') === state.mode &&
+          (r.players || []).length < Number(r.maxPlayers || 2) &&
+          !(r.players || []).some(p => p.sessionUid === mySessUid || p.uid === state.user.uid)
+        );
         if (open) {
           await executeJoinRoom(open.code);
         } else {
@@ -2424,13 +2445,14 @@
         switchScreen('screen-lobby');
         renderLobbySeats([{ name: state.user.name + ' (Sən)' }]);
 
+        const mySessUid = getTabSessionUid();
         const saveRoomDoc = async () => {
           if (!state.fb || !state.fb.db) return false;
           try {
             await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_rooms', code), {
               code, roomName, password, mode, maxPlayers, bet,
               status: 'waiting',
-              players: [{ uid: state.user.uid, name: state.user.name }],
+              players: [{ uid: state.user.uid, sessionUid: mySessUid, name: state.user.name }],
               createdAt: Date.now()
             });
             listenToRoom(code);
@@ -2475,16 +2497,20 @@
         const snap = await state.fb.getDoc(ref);
         if (!snap.exists()) return showToast('Masa tapılmadı!');
         const data = snap.data();
-        const players = data.players || [];
-        if (!players.some(p => p.uid === state.user.uid)) {
-          players.push({ uid: state.user.uid, name: state.user.name });
+        const mySessUid = getTabSessionUid();
+        const players = Array.isArray(data.players) ? [...data.players] : [];
+        if (players.length >= Number(data.maxPlayers || 2) && !players.some(p => p.sessionUid === mySessUid)) {
+          return showToast('Bu masa artıq doludur!');
         }
-        await state.fb.updateDoc(ref, { players, status: players.length >= data.maxPlayers ? 'playing' : 'waiting' });
+        if (!players.some(p => p.sessionUid === mySessUid)) {
+          players.push({ uid: state.user.uid, sessionUid: mySessUid, name: state.user.name });
+        }
+        await state.fb.updateDoc(ref, { players, status: players.length >= Number(data.maxPlayers || 2) ? 'playing' : 'waiting' });
         state.roomCode = code;
         state.roomName = data.roomName;
-        state.playersCount = data.maxPlayers;
-        state.mode = data.mode;
-        state.bet = data.bet;
+        state.playersCount = Number(data.maxPlayers || 2);
+        state.mode = data.mode || 'classic';
+        state.bet = Number(data.bet || 250);
         document.getElementById('lobby-room-title').textContent = data.roomName || 'MASA';
         document.getElementById('lobby-room-code').textContent = `Otaq: #${code}`;
         switchScreen('screen-lobby');
@@ -2768,7 +2794,8 @@
             return;
           }
 
-          renderLobbySeats(players.map(p => ({ name: p.uid === state.user.uid ? p.name + ' (Sən)' : p.name })));
+          const mySessUid = getTabSessionUid();
+          renderLobbySeats(players.map(p => ({ name: ((p.sessionUid && p.sessionUid === mySessUid) || (!p.sessionUid && p.uid === state.user.uid)) ? p.name + ' (Sən)' : p.name })));
 
           if (players.length >= data.maxPlayers) {
             state.isBotGame = false;
@@ -3107,14 +3134,13 @@
         const viewport = document.getElementById('board-viewport');
         const chain = document.getElementById('board-chain');
         if (!viewport || !chain) return;
-        chain.style.transform = 'scale(1)';
-        const availW = viewport.clientWidth - 16;
-        const availH = viewport.clientHeight - 16;
-        const naturalW = chain.scrollWidth;
-        const naturalH = chain.scrollHeight;
-        if (naturalW > 0 && naturalH > 0) {
-          const scale = Math.min(1, availW / naturalW, availH / naturalH);
-          chain.style.transform = `scale(${scale.toFixed(3)})`;
+        chain.style.transform = 'none';
+        chain.style.width = '100%';
+        const availH = viewport.clientHeight - 38;
+        if (availH > 60 && chain.scrollHeight > availH) {
+          const vScale = Math.max(0.62, availH / chain.scrollHeight);
+          chain.style.transform = `scale(${vScale.toFixed(3)})`;
+          chain.style.transformOrigin = 'top center';
         }
       }
 
@@ -4778,22 +4804,180 @@
         }
       };
 
-      async function ensureMicrophoneAccess() {
-        if (voiceStream) return true;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('⚠️ Brauzer mikrofonu dəstəkləmir');
-          return false;
+      const _rtcPeers = new Map();
+      let _rtcSignalUnsub = null;
+      let _rtcChannelKey = null;
+
+      function getMyVoicePeerId() {
+        return getTabSessionUid();
+      }
+
+      async function startRtcSignaling(channelKey) {
+        if (!state.fb || !state.fb.db || !voiceStream || !channelKey) return;
+        stopRtcSignaling();
+        _rtcChannelKey = channelKey;
+        const myPeerId = getMyVoicePeerId();
+
+        async function createPeerConnection(remotePeerId, isInitiator) {
+          if (_rtcPeers.has(remotePeerId)) return _rtcPeers.get(remotePeerId);
+          const pc = new RTCPeerConnection({
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          });
+          voiceStream.getTracks().forEach(track => pc.addTrack(track, voiceStream));
+
+          const remoteAudio = document.createElement('audio');
+          remoteAudio.autoplay = true;
+          remoteAudio.playsInline = true;
+          remoteAudio.style.display = 'none';
+          document.body.appendChild(remoteAudio);
+
+          pc.ontrack = (ev) => {
+            if (ev.streams && ev.streams[0]) {
+              remoteAudio.srcObject = ev.streams[0];
+              remoteAudio.play().catch(() => {});
+            }
+          };
+
+          pc.onicecandidate = async (ev) => {
+            if (ev.candidate && state.fb && state.fb.db) {
+              const candId = `${myPeerId}_to_${remotePeerId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+              try {
+                await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', candId), {
+                  channelKey,
+                  fromPeer: myPeerId,
+                  toPeer: remotePeerId,
+                  type: 'candidate',
+                  candidate: ev.candidate.toJSON(),
+                  createdAt: Date.now()
+                });
+              } catch (e) {}
+            }
+          };
+
+          const entry = { pc, audio: remoteAudio };
+          _rtcPeers.set(remotePeerId, entry);
+
+          if (isInitiator) {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            const offerId = `${myPeerId}_to_${remotePeerId}_offer`;
+            await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', offerId), {
+              channelKey,
+              fromPeer: myPeerId,
+              fromName: state.user.name,
+              toPeer: remotePeerId,
+              type: 'offer',
+              sdp: offer.sdp,
+              createdAt: Date.now()
+            });
+          }
+          return entry;
         }
+
         try {
-          voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          return true;
-        } catch (e) {
-          showToast('🎤 Mikrofon icazəsi verilmədi!');
-          return false;
+          const q = state.fb.query(
+            state.fb.collection(state.fb.db, 'domino_voice_signals'),
+            state.fb.where('channelKey', '==', channelKey)
+          );
+          _rtcSignalUnsub = state.fb.onSnapshot(q, async (snap) => {
+            if (!voiceStream) return;
+            for (const change of snap.docChanges()) {
+              if (change.type !== 'added' && change.type !== 'modified') continue;
+              const sig = change.doc.data();
+              if (!sig || sig.fromPeer === myPeerId) continue;
+              if (sig.toPeer && sig.toPeer !== myPeerId) continue;
+              if (Date.now() - (sig.createdAt || 0) > 120000) continue;
+
+              try {
+                if (sig.type === 'offer') {
+                  const { pc } = await createPeerConnection(sig.fromPeer, false);
+                  if (pc.signalingState === 'stable' || pc.signalingState === 'have-local-offer') {
+                    await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: sig.sdp }));
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    const ansId = `${myPeerId}_to_${sig.fromPeer}_answer`;
+                    await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', ansId), {
+                      channelKey,
+                      fromPeer: myPeerId,
+                      toPeer: sig.fromPeer,
+                      type: 'answer',
+                      sdp: answer.sdp,
+                      createdAt: Date.now()
+                    });
+                  }
+                } else if (sig.type === 'answer') {
+                  const entry = _rtcPeers.get(sig.fromPeer);
+                  if (entry && entry.pc.signalingState === 'have-local-offer') {
+                    await entry.pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: sig.sdp }));
+                  }
+                } else if (sig.type === 'candidate' && sig.candidate) {
+                  const entry = _rtcPeers.get(sig.fromPeer);
+                  if (entry && entry.pc.remoteDescription) {
+                    await entry.pc.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(() => {});
+                  }
+                }
+              } catch (e) {}
+            }
+          });
+
+          const presenceId = `pres_${channelKey}_${myPeerId}`;
+          await state.fb.setDoc(state.fb.doc(state.fb.db, 'domino_voice_signals', presenceId), {
+            channelKey,
+            fromPeer: myPeerId,
+            fromName: state.user.name,
+            type: 'hello',
+            createdAt: Date.now()
+          });
+
+          const allSnap = await state.fb.getDocs(q);
+          allSnap.forEach(d => {
+            const s = d.data();
+            if (s && s.type === 'hello' && s.fromPeer && s.fromPeer !== myPeerId && (Date.now() - (s.createdAt || 0) < 120000)) {
+              if (myPeerId > s.fromPeer) {
+                createPeerConnection(s.fromPeer, true);
+              }
+            }
+          });
+        } catch (e) {}
+      }
+
+      function stopRtcSignaling() {
+        if (_rtcSignalUnsub) { _rtcSignalUnsub(); _rtcSignalUnsub = null; }
+        _rtcPeers.forEach((entry) => {
+          try { entry.pc.close(); } catch (e) {}
+          try { entry.audio.remove(); } catch (e) {}
+        });
+        _rtcPeers.clear();
+        _rtcChannelKey = null;
+      }
+
+      async function ensureMicrophoneAccess(channelKey = null) {
+        if (!voiceStream) {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('⚠️ Brauzer mikrofonu dəstəkləmir (HTTPS tələb olunur)');
+            return false;
+          }
+          try {
+            voiceStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              video: false
+            });
+          } catch (e) {
+            showToast('🎤 Mikrofon icazəsi verilmədi!');
+            return false;
+          }
         }
+        if (channelKey) {
+          await startRtcSignaling(channelKey);
+        }
+        return true;
       }
 
       function stopMicrophoneAccess() {
+        stopRtcSignaling();
         if (voiceStream) {
           voiceStream.getTracks().forEach(t => t.stop());
           voiceStream = null;
@@ -4810,7 +4994,7 @@
         const alreadyIn = speakers.some(s => String(s.code).toUpperCase() === myCode);
 
         if (!alreadyIn) {
-          const ok = await ensureMicrophoneAccess();
+          const ok = await ensureMicrophoneAccess('chatroom_' + activeChatRoomId);
           if (!ok) return;
           speakers.push({ code: myCode, name: state.user.name, muted: false });
           if (btnJoin) { btnJoin.textContent = '🔴 Səsdən Çıx'; btnJoin.className = 'btn btn-danger btn-sm'; }
@@ -4888,7 +5072,7 @@
       window.bdToggleTableVoiceCall = async function() {
         const btn = document.getElementById('btn-table-voice');
         if (!tableVoiceActive) {
-          const ok = await ensureMicrophoneAccess();
+          const ok = await ensureMicrophoneAccess('table_' + (state.roomCode || 'local'));
           if (!ok) return;
           tableVoiceActive = true;
           if (btn) { btn.textContent = '🔴 Səsdə'; btn.className = 'btn btn-emerald btn-sm'; }
